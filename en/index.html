@@ -302,7 +302,7 @@
     margin:0;
     padding:0;
     display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));
     gap:0.9rem;
   }
   .index__item{display:block; text-decoration:none; color:var(--mist-dim);}
@@ -534,7 +534,7 @@
     <h1 class="hero__title">NAOGARE LAB</h1>
     <p class="hero__lede">A place where free, self-made games and experiments get released in whatever order they come together. You'll find browser games, music works, and a YouTube channel for the projects.</p>
     <div class="hero__stats">
-      <div><div class="hero__stat-num">06</div><div class="hero__stat-label">Live Games</div></div>
+      <div><div class="hero__stat-num">07</div><div class="hero__stat-label">Live Games</div></div>
       <div><div class="hero__stat-num">01</div><div class="hero__stat-label">In Development</div></div>
       <div><div class="hero__stat-num">2026</div><div class="hero__stat-label">Founded</div></div>
     </div>
@@ -553,6 +553,7 @@
         <a class="index__jump" href="#catalog">Go to Games ↓</a>
       </div>
       <ul class="index__grid">
+          <li><a class="index__item" href="#g-line4-third"><span class="index__thumb"><img src="/assets/top/line4-third.webp" alt="" loading="lazy"></span><span class="index__name">Twilight Connect Four III</span></a></li>
           <li><a class="index__item" href="#g-kuma"><span class="index__thumb"><img src="/assets/top/kuma.webp" alt="" loading="lazy"></span><span class="index__name">Boy meets Kuma</span></a></li>
           <li><a class="index__item" href="#g-line4-second"><span class="index__thumb"><img src="/assets/top/line4-second.webp" alt="" loading="lazy"></span><span class="index__name">Twilight Connect Four II</span></a></li>
           <li><a class="index__item" href="#g-snake"><span class="index__thumb"><img src="/assets/top/lumensnake.webp" alt="" loading="lazy"></span><span class="index__name">LUMEN SNAKE - CYBER</span></a></li>
@@ -572,6 +573,7 @@
           <li><a class="index__item" href="#m-ost-snake"><span class="index__thumb"><span class="index__badge">OST</span><img src="/assets/top/lumensnake.webp" alt="" loading="lazy"></span><span class="index__name">LUMEN SNAKE - CYBER</span></a></li>
           <li><a class="index__item" href="#m-ost-line4-second"><span class="index__thumb"><span class="index__badge">OST</span><img src="/assets/top/line4-second.webp" alt="" loading="lazy"></span><span class="index__name">Twilight Connect Four II</span></a></li>
           <li><a class="index__item" href="#m-ost-kuma"><span class="index__thumb"><span class="index__badge">OST</span><img src="/assets/top/kuma.webp" alt="" loading="lazy"></span><span class="index__name">Boy Meets Kuma</span></a></li>
+          <li><a class="index__item" href="#m-ost-line4-third"><span class="index__thumb"><span class="index__badge">OST</span><img src="/assets/top/line4-third.webp" alt="" loading="lazy"></span><span class="index__name">Twilight Connect Four III</span></a></li>
       </ul>
     </div>
   </div>
@@ -587,6 +589,27 @@
       </div>
     </div>
     <div class="catalog">
+
+      <div class="entry-row" id="g-line4-third">
+        <a class="entry" href="/game/line4-third/">
+          <div class="entry__thumb">
+            <span class="entry__num">No.07</span>
+            <img src="/assets/top/line4-third.webp" alt="Twilight Connect Four III: Cradle of the Void title screen" loading="lazy">
+          </div>
+          <div class="entry__body">
+            <p class="entry__meta">2026.11.28 · 3D Connect Four / Online · Japanese UI</p>
+            <h3 class="entry__title">Twilight Connect Four III: Cradle of the Void</h3>
+            <p class="entry__desc">The final chapter of the dark-fantasy puzzle series, revealing part of the mystery surrounding the tower. Unlike its simpler predecessor, it doesn't just go 3D: special card rules double the mind games. Online play is supported too, so give it a try!</p>
+            <span class="entry__cta">Play
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </span>
+          </div>
+        </a>
+        <button class="like-btn" type="button" data-game="line4-third" aria-pressed="false" aria-label="Like Twilight Connect Four III: Cradle of the Void">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="like-btn__count">0</span>
+        </button>
+      </div>
 
       <div class="entry-row" id="g-kuma">
         <a class="entry" href="/game/kuma/">
@@ -724,7 +747,7 @@
         <div class="entry__thumb"></div>
         <div class="entry__body">
           <p class="entry__meta">COMING SOON</p>
-          <h3 class="entry__title">No.07 · Coming Soon</h3>
+          <h3 class="entry__title">No.08 · Coming Soon</h3>
           <p class="entry__desc">The next release is in the works. It'll show up here once it's ready.</p>
         </div>
       </div>
@@ -812,6 +835,19 @@
       <h3 class="channel__title">Boy Meets Kuma — Original Soundtrack</h3>
       <p class="channel__desc">The soundtrack for "Boy meets Kuma" is now out, available on BOOTH.</p>
       <a class="channel__link" href="https://naogare.booth.pm/items/9014211" target="_blank" rel="noopener">
+        Buy on BOOTH
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <div class="release" id="m-ost-line4-third">
+      <div class="release__media">
+        <iframe src="https://www.youtube.com/embed/oH287WFGK5w" title="Twilight Connect Four III: Cradle of the Void — Original Soundtrack" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <p class="channel__eyebrow">SOUNDTRACK</p>
+      <h3 class="channel__title">Twilight Connect Four III: Cradle of the Void — Original Soundtrack</h3>
+      <p class="channel__desc">The soundtrack for "Twilight Connect Four III: Cradle of the Void" is now out, available on BOOTH.</p>
+      <a class="channel__link" href="https://naogare.booth.pm/items/9229498" target="_blank" rel="noopener">
         Buy on BOOTH
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
       </a>

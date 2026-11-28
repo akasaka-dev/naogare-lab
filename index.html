@@ -302,7 +302,7 @@
     margin:0;
     padding:0;
     display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));
     gap:0.9rem;
   }
   .index__item{display:block; text-decoration:none; color:var(--mist-dim);}
@@ -534,7 +534,7 @@
     <h1 class="hero__title">NAOGARE LAB</h1>
     <p class="hero__lede">個人開発でつくる無料ゲームや実験を、思いついた順に流していく場所。ブラウザゲーム、音楽作品、作品のYouTubeチャンネルがあります。</p>
     <div class="hero__stats">
-      <div><div class="hero__stat-num">06</div><div class="hero__stat-label">公開中の作品</div></div>
+      <div><div class="hero__stat-num">07</div><div class="hero__stat-label">公開中の作品</div></div>
       <div><div class="hero__stat-num">01</div><div class="hero__stat-label">準備中</div></div>
       <div><div class="hero__stat-num">2026</div><div class="hero__stat-label">始動年</div></div>
     </div>
@@ -553,6 +553,7 @@
         <a class="index__jump" href="#catalog">ゲームコーナーへ ↓</a>
       </div>
       <ul class="index__grid">
+          <li><a class="index__item" href="#g-line4-third"><span class="index__thumb"><img src="assets/top/line4-third.webp" alt="" loading="lazy"></span><span class="index__name">黄昏のフォー・イン・ア・ロウIII</span></a></li>
           <li><a class="index__item" href="#g-kuma"><span class="index__thumb"><img src="assets/top/kuma.webp" alt="" loading="lazy"></span><span class="index__name">Boy meets Kuma</span></a></li>
           <li><a class="index__item" href="#g-line4-second"><span class="index__thumb"><img src="assets/top/line4-second.webp" alt="" loading="lazy"></span><span class="index__name">黄昏のフォー・イン・ア・ロウII</span></a></li>
           <li><a class="index__item" href="#g-snake"><span class="index__thumb"><img src="assets/top/lumensnake.webp" alt="" loading="lazy"></span><span class="index__name">LUMEN SNAKE - CYBER</span></a></li>
@@ -572,6 +573,7 @@
           <li><a class="index__item" href="#m-ost-snake"><span class="index__thumb"><span class="index__badge">OST</span><img src="assets/top/lumensnake.webp" alt="" loading="lazy"></span><span class="index__name">LUMEN SNAKE - CYBER</span></a></li>
           <li><a class="index__item" href="#m-ost-line4-second"><span class="index__thumb"><span class="index__badge">OST</span><img src="assets/top/line4-second.webp" alt="" loading="lazy"></span><span class="index__name">黄昏のフォー・イン・ア・ロウII</span></a></li>
           <li><a class="index__item" href="#m-ost-kuma"><span class="index__thumb"><span class="index__badge">OST</span><img src="assets/top/kuma.webp" alt="" loading="lazy"></span><span class="index__name">Boy Meets Kuma</span></a></li>
+          <li><a class="index__item" href="#m-ost-line4-third"><span class="index__thumb"><span class="index__badge">OST</span><img src="assets/top/line4-third.webp" alt="" loading="lazy"></span><span class="index__name">黄昏のフォー・イン・ア・ロウIII</span></a></li>
       </ul>
     </div>
   </div>
@@ -587,6 +589,27 @@
       </div>
     </div>
     <div class="catalog">
+
+      <div class="entry-row" id="g-line4-third">
+        <a class="entry" href="/game/line4-third/">
+          <div class="entry__thumb">
+            <span class="entry__num">No.07</span>
+            <img src="assets/top/line4-third.webp" alt="黄昏のフォー・イン・ア・ロウIII 虚空のゆりかごのタイトル画面" loading="lazy">
+          </div>
+          <div class="entry__body">
+            <p class="entry__meta">2026.11.28 · 立体4目並べ / オンライン対応</p>
+            <h3 class="entry__title">黄昏のフォー・イン・ア・ロウIII 虚空のゆりかご</h3>
+            <p class="entry__desc">ダークファンタジー風パズルゲーム、最終話。塔をめぐる謎の一部が明らかになります。シンプルな前作と違い、立体になっただけではなく、カードを使った特殊ルールで駆け引き感を倍増させています。オンラインも対応していますので遊んでみて！</p>
+            <span class="entry__cta">プレイする
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </span>
+          </div>
+        </a>
+        <button class="like-btn" type="button" data-game="line4-third" aria-pressed="false" aria-label="黄昏のフォー・イン・ア・ロウIII 虚空のゆりかごにいいねする">
+          <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="like-btn__count">0</span>
+        </button>
+      </div>
 
       <div class="entry-row" id="g-kuma">
         <a class="entry" href="/game/kuma/">
@@ -724,7 +747,7 @@
         <div class="entry__thumb"></div>
         <div class="entry__body">
           <p class="entry__meta">COMING SOON</p>
-          <h3 class="entry__title">No.07 · 準備中</h3>
+          <h3 class="entry__title">No.08 · 準備中</h3>
           <p class="entry__desc">次の作品を仕込み中。完成したらここに並びます。</p>
         </div>
       </div>
@@ -812,6 +835,19 @@
       <h3 class="channel__title">Boy Meets Kuma サウンドトラック</h3>
       <p class="channel__desc">ゲーム「Boy meets Kuma」のサウンドトラックを発売しました。BOOTHで購入できます。</p>
       <a class="channel__link" href="https://naogare.booth.pm/items/9014211" target="_blank" rel="noopener">
+        BOOTHで購入する
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <div class="release" id="m-ost-line4-third">
+      <div class="release__media">
+        <iframe src="https://www.youtube.com/embed/oH287WFGK5w" title="黄昏のフォー・イン・ア・ロウIII 虚空のゆりかご サウンドトラック" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <p class="channel__eyebrow">SOUNDTRACK</p>
+      <h3 class="channel__title">黄昏のフォー・イン・ア・ロウIII 虚空のゆりかご サウンドトラック</h3>
+      <p class="channel__desc">ゲーム「黄昏のフォー・イン・ア・ロウIII 虚空のゆりかご」のサウンドトラックを発売しました。BOOTHで購入できます。</p>
+      <a class="channel__link" href="https://naogare.booth.pm/items/9229498" target="_blank" rel="noopener">
         BOOTHで購入する
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
       </a>
