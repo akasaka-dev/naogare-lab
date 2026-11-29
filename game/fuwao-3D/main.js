@@ -552,7 +552,7 @@ function updateBgm(on) {
   const titleScreen = !started;
   const bossShowing = (bossIntro || bossAppeared) && !bossGone;   // 出現演出（空から落ちてくる間）の最初から対象
   const bossFight = bossIndex >= 0 && bossIndex <= 1 && bossShowing;
-  const boss3Active = bossIndex === 2 && bossShowing;   // アラシ3 が現れている間（町の崩壊まで）はBGMなし
+  const boss3Active = bossIndex === 2 && (bossShowing || talkSummon);   // アラシ3 が現れている間（町の崩壊まで）はBGMなし。町長の召喚セリフが始まった瞬間からフェードアウト
   const song = boss3Active ? null : bossFight ? BOSS_BGM : titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : items.has('flour') ? FLOUR_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
   if (song !== bgm.now && song) { bgm.el.src = song.file; bgm.now = song; }
   // タイトル画面では「再生」中（playing）ではないので、on の代わりにここでずっと鳴らしてよいことにする
