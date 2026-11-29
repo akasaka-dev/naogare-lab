@@ -447,7 +447,7 @@ function updateJetSound(active) {
 }
 // BGM：ステージごとの曲（いまはステージ 1・2 の曲だけ）。長いので、全部をほどいて持たずに少しずつ読みながら流す（<audio>）。
 // 一時停止中・エンディング・ゲームオーバーでは消えていき、消えたら止める（つづきは止めたところから）。工房の中では小さめ
-const BGM = [{ file: 'sounds/bgm_stage1-2.mp3', stages: [1, 2] }];
+const BGM = [{ file: 'sounds/bgm_stage1-2.mp3', stages: [1, 2, 3] }];
 const TITLE_BGM = { file: 'sounds/bgm_title.mp3' };   // タイトル画面の曲（ゲームを始める前だけ）
 const WORKSHOP_BGM = { file: 'sounds/bgm_workshop.mp3' };   // パン工房の中（オープニング・訪問中）の曲
 const FLOUR_BGM = { file: 'sounds/bgm_flour.mp3' };   // パン屋のお姉さんに秘伝の打ち粉をもらったあとの曲
@@ -551,7 +551,8 @@ function updateBgm(on) {
   const over = endingEl.classList.contains('on') || document.getElementById('gameover').classList.contains('on');
   const titleScreen = !started;
   const bossFight = bossIndex >= 0 && bossIndex <= 1 && bossAppeared && !bossGone;
-  const song = bossFight ? BOSS_BGM : titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : items.has('flour') ? FLOUR_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
+  const boss3Active = bossIndex === 2 && bossAppeared && !bossGone;   // アラシ3 が現れている間（町の崩壊まで）はBGMなし
+  const song = boss3Active ? null : bossFight ? BOSS_BGM : titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : items.has('flour') ? FLOUR_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
   if (song !== bgm.now && song) { bgm.el.src = song.file; bgm.now = song; }
   // タイトル画面では「再生」中（playing）ではないので、on の代わりにここでずっと鳴らしてよいことにする
   const vol = (titleScreen || on) && soundOn.bgm && !over && song === bgm.now && song ? BGM_VOL * (opening || visit ? BGM_INDOOR : 1) : 0;
