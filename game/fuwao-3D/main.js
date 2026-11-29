@@ -449,6 +449,7 @@ function updateJetSound(active) {
 // 一時停止中・エンディング・ゲームオーバーでは消えていき、消えたら止める（つづきは止めたところから）。工房の中では小さめ
 const BGM = [{ file: 'sounds/bgm_stage1-2.mp3', stages: [1, 2] }];
 const TITLE_BGM = { file: 'sounds/bgm_title.mp3' };   // タイトル画面の曲（ゲームを始める前だけ）
+const WORKSHOP_BGM = { file: 'sounds/bgm_workshop.mp3' };   // パン工房の中（オープニング・訪問中）の曲
 const BGM_VOL = 0.35;        // BGM の大きさ
 const BGM_INDOOR = 0.6;      // 工房の中・オープニングでは、この倍
 const BGM_FADE = 0.6;        // 大きさが変わるときのなめらかさ（秒）
@@ -547,7 +548,7 @@ function updateBgm(on) {
   if (!bgm.el) return;
   const over = endingEl.classList.contains('on') || document.getElementById('gameover').classList.contains('on');
   const titleScreen = !started;
-  const song = titleScreen ? TITLE_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
+  const song = titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
   if (song !== bgm.now && song) { bgm.el.src = song.file; bgm.now = song; }
   // タイトル画面では「再生」中（playing）ではないので、on の代わりにここでずっと鳴らしてよいことにする
   const vol = (titleScreen || on) && soundOn.bgm && !over && song === bgm.now && song ? BGM_VOL * (opening || visit ? BGM_INDOOR : 1) : 0;
