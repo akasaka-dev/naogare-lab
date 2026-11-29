@@ -553,7 +553,7 @@ function updateBgm(on) {
   const bossShowing = (bossIntro || bossAppeared) && !bossGone;   // 出現演出（空から落ちてくる間）の最初から対象
   const bossFight = bossIndex >= 0 && bossIndex <= 1 && bossShowing;
   const boss3Active = bossIndex === 2 && (bossShowing || talkSummon);   // アラシ3 が現れている間（町の崩壊まで）はBGMなし。町長の召喚セリフが始まった瞬間からフェードアウト
-  const song = boss3Active ? null : bossFight ? BOSS_BGM : titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : items.has('flour') ? FLOUR_BGM : BGM.find((b) => b.stages.includes(storyStage)) || null;
+  const song = bossFight ? BOSS_BGM : titleScreen ? TITLE_BGM : (opening || visit) ? WORKSHOP_BGM : items.has('flour') ? FLOUR_BGM : boss3Active ? null : BGM.find((b) => b.stages.includes(storyStage)) || null;
   if (song !== bgm.now && song) { bgm.el.src = song.file; bgm.now = song; }
   // タイトル画面では「再生」中（playing）ではないので、on の代わりにここでずっと鳴らしてよいことにする
   const vol = (titleScreen || on) && soundOn.bgm && !over && song === bgm.now && song ? BGM_VOL * (opening || visit ? BGM_INDOOR : 1) : 0;
@@ -2622,7 +2622,7 @@ const YEAST_AIM_HEIGHT = 4;                                  // 顔の高さと�
 const YEAST_AIM_ANGLE = THREE.MathUtils.degToRad(30);        // 顔の向きから左右この角度以内
 const YEAST_AIM_RANGE = [3, 60];                             // 顔からの水平の距離（m）
 const YEAST_AIM_HINT = 8;                                    // 「今だ！」のメッセージの間隔（秒）
-const YEAST_AIM_TILT = 0.35;                                 // 顔がこれより上や下を向いているときは撃てない（向きの上下の成分）
+const YEAST_AIM_TILT = 0.42;                                 // 顔がこれより上や下を向いているときは撃てない（向きの上下の成分）
 // ねらう点：顔の板（RB_Plate_Face）の中で、目（上 2.8m）と口（下 1.6m）のまん中あたり、板の表面より少し前。
 // 当たり判定の中心（RB_Hurt_Face、上 0.3m）だと、見た目には顔の下のほうに当たって見える
 const FACE_AIM_LOCAL = new THREE.Vector3(0, 0.7, 1.2);
