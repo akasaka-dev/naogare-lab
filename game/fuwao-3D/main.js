@@ -3313,6 +3313,9 @@ function startCredits() {
     // cutin はムービーの場面に使っている印で、ステータスや効果音ボタンなどを消す（CSS 側はそのまま流用）。
     // credits はパレードだけの印で、スキップボタンを出す
     document.body.classList.add('cutin', 'credits');
+    // クリアした時刻が夕方・夜だと、パレードに出てくるキャラが夕焼け・夜の色味で赤く/暗くなってしまうので、
+    // パレードの間だけ時刻を正午に固定する（ゲームはここで終わりなので、あとで元に戻す必要はない）
+    daytime.set(12);
     // パレード中は tick() ごと休むので updateAmbient／updateBgm が呼ばれなくなる。#ending.on が出ている間は
     // もともと「静かにする」判定になっているので、ここで一度だけ呼んで、ふだんの消え方（川・滝・地ひびき・BGM）に任せる
     updateAmbient(false);
