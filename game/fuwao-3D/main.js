@@ -2890,7 +2890,7 @@ const ENDING_SHOT_FADE = 1.5;     // 絵が浮かび上がる長さ（秒）
 const ENDING_SHOT_FADE_OUT = 1.5; // 絵がまた沈んでいく長さ（秒）
 const ENDING_SHOT_SHOW = 7;       // 絵を出してから、パレードへ自動で進むまでの合計の長さ（秒。↑を含む）
 const ENDING_DONE_FADE = 10;     // 体当たりエンディング（ending1）の最後：Thank you が出てから、背景の絵が消えるまでの長さ（秒）
-function shotEndingSrc() { return 'ending2h.webp'; }
+function shotEndingSrc() { return endingWide() ? 'ending2h.webp' : 'ending2.jpg'; }
 // ---- エンディングの語り（絵のあと・絵の前に、1行ずつ浮かべて消す） ----
 const ENDING_LINE_HOLD = 4300, ENDING_LINE_FADE = 700;   // 合わせて1行5秒
 const endingNarrationEl = document.getElementById('endingNarration');
@@ -3289,8 +3289,7 @@ function finishCredits() {
       // 体当たりエンディング（ending1）だけ：Thank you for playing が出るのと同時に、背景の絵をゆっくり消していく
       img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ENDING_DONE_FADE * 1000, easing: 'ease-in', fill: 'forwards' });
     } else {
-      // 狙撃エンディング（ending2）だけ：ズームはせず、携帯などの縦長画面では専用の縦長背景（ending2.jpg）に差し替える
-      if (!endingWide()) img.src = 'ending2.jpg';
+      // 狙撃エンディング（ending2）だけ：ズームはせず、絵は shotEndingSrc() で向き別にすでに正しいものが出ている
       endingDimEl.classList.add('on');   // 文字（Thank you for playing）が見えるよう、絵のコントラストを落とす
     }
   } finally {
