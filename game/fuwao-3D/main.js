@@ -3079,10 +3079,11 @@ function revealEndingImg() {
   const img = document.getElementById('endingImg');
   // 体当たりエンディングは、絵をスクロールさせた動き（transform）も animate（fill:'forwards'）で止めてあるので、
   // そのままキャンセルすると止めた位置（下寄り）が失われ、スクロール前の位置（上）へ戻ってしまう。
-  // 消す前に今の見た目をスタイルへ書き写してから（commitStyles）キャンセルする
+  // commitStyles() は要素が表示されていないと失敗する（display:none のままだと例外になり、位置が書き写せない）ので、
+  // 先に display を戻してから、今の見た目をスタイルへ書き写して（commitStyles）キャンセルする
+  img.style.display = '';
   img.getAnimations().forEach((a) => { try { a.commitStyles(); } catch { /* 対応していない環境 */ } a.cancel(); });
   if (endingEl.classList.contains('plain')) img.src = shotEndingLastSrc();   // 狙撃エンディングだけ、ここで最後の絵に差し替える
-  img.style.display = '';
   img.style.opacity = '0';
   img.animate([{ opacity: 0 }, { opacity: 1 }],
     { duration: (CREDITS_PLAYER_GONE_WAIT - 0.3) * 1000, easing: 'ease-in', fill: 'forwards' });
