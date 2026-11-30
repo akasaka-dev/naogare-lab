@@ -2880,7 +2880,7 @@ const ENDING_SCROLL = 14;    // 動いている長さ（秒）
 const ENDING_TALL = 1.5;     // 縦の絵：高さは画面の高さのこの倍以上（スマホの縦画面でもスクロールさせるため）
 const ENDING_WIDE = 1.4;     // 横の絵：幅は画面の幅のこの倍以上（横に流すため）
 // 最後に画面のまん中に来る、絵の中の位置（メカとお姉さん）。[横, 縦]。横の絵は、上に浮かぶタイトルがお姉さんの頭にかからないよう少し上寄り
-const ENDING_FOCUS = { tall: [0.62, 1], wide: [0.8, 0.45] };
+const ENDING_FOCUS = { tall: [0.72, 1], wide: [0.8, 0.45] };
 const endingWide = () => window.innerWidth >= window.innerHeight;
 function endingSrc() { return endingWide() ? 'ending1h.webp' : 'ending1.webp'; }
 // 撃って勝ったとき（ふわおは生きて帰る）の絵。廃墟からしばらくたったあとの町なので、
@@ -2891,6 +2891,8 @@ const ENDING_SHOT_FADE_OUT = 1.5; // 絵がまた沈んでいく長さ（秒）
 const ENDING_SHOT_SHOW = 7;       // 絵を出してから、パレードへ自動で進むまでの合計の長さ（秒。↑を含む）
 const ENDING_DONE_FADE = 10;     // 体当たりエンディング（ending1）の最後：Thank you が出てから、背景の絵が消えるまでの長さ（秒）
 function shotEndingSrc() { return endingWide() ? 'ending2h.webp' : 'ending2.jpg'; }
+// パレードのあと（Thank you for playing）に出す、最後の一枚（町の上を飛んでいく）。最初の絵とは別物
+function shotEndingLastSrc() { return endingWide() ? 'ending3h.webp' : 'ending3.jpg'; }
 // ---- エンディングの語り（絵のあと・絵の前に、1行ずつ浮かべて消す） ----
 const ENDING_LINE_HOLD = 4300, ENDING_LINE_FADE = 700;   // 合わせて1行5秒
 const endingNarrationEl = document.getElementById('endingNarration');
@@ -3079,6 +3081,7 @@ function revealEndingImg() {
   // そのままキャンセルすると止めた位置（下寄り）が失われ、スクロール前の位置（上）へ戻ってしまう。
   // 消す前に今の見た目をスタイルへ書き写してから（commitStyles）キャンセルする
   img.getAnimations().forEach((a) => { try { a.commitStyles(); } catch { /* 対応していない環境 */ } a.cancel(); });
+  if (endingEl.classList.contains('plain')) img.src = shotEndingLastSrc();   // 狙撃エンディングだけ、ここで最後の絵に差し替える
   img.style.display = '';
   img.style.opacity = '0';
   img.animate([{ opacity: 0 }, { opacity: 1 }],
@@ -3289,7 +3292,7 @@ function finishCredits() {
       // 体当たりエンディング（ending1）だけ：Thank you for playing が出るのと同時に、背景の絵をゆっくり消していく
       img.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ENDING_DONE_FADE * 1000, easing: 'ease-in', fill: 'forwards' });
     } else {
-      // 狙撃エンディング（ending2）だけ：ズームはせず、絵は shotEndingSrc() で向き別にすでに正しいものが出ている
+      // 狙撃エンディングだけ：ズームはせず、絵は revealEndingImg() で最後の絵（shotEndingLastSrc）に向き別で差し替え済み
       endingDimEl.classList.add('on');   // 文字（Thank you for playing）が見えるよう、絵のコントラストを落とす
     }
   } finally {
