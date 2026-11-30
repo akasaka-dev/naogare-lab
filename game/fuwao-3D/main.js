@@ -3118,7 +3118,7 @@ function creditsActor(id) {
   return { type: 'resident', root, mixer, walk, pose };
 }
 // エンディングだけで使う、アラシの呼び方（本編ではどれも「アラシ」のまま。ネタバレになるので変えない）
-const CREDITS_BOSS_NAMES = ['バイ菌のアラシ', 'カビのアラシ', '岩のアラシ'];
+const CREDITS_BOSS_NAMES = ['ヨゴレのボスアラシ', 'カビのアラシ', '岩のアラシ'];
 // 中央に来たときに出す名前。住民は talks.json の台本の name（id 専用の台本があればそちら、
 // なければ種類＝kind の台本の名前）をそのまま使う。お城の女の子は正体が超絶ネタバレなので伏せる。
 // アラシはエンディング専用の呼び方（CREDITS_BOSS_NAMES）、ふわおは固定
