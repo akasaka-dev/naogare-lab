@@ -594,7 +594,7 @@ const crosshair = document.getElementById('crosshair');
 // ?collapsed：ボス3の後の倒壊した町（town_collapsed.glb）に差し替えて見る（テスト用）。
 // 廃墟の部品（ヘドロ・ガレキ）は重ねず、区画の分け方とくすみだけ使う
 const COLLAPSED = new URLSearchParams(location.search).has('collapsed');
-const FILES = [COLLAPSED ? 'models/town_collapsed.glb' : 'models/town.glb', 'models/distant.glb', 'models/pancannon.glb', 'models/germboss.glb', 'models/bread.glb', 'models/grandpa.glb', 'models/girl.glb', 'models/grandma.glb', 'models/town_ruin.glb', 'models/mayor.glb', 'models/germmini.glb', 'models/workshop.glb', 'models/chief.glb', 'models/baker.glb', 'models/sludgeboss.glb', 'models/rockboss.glb', 'models/choco.glb', 'models/choco_tank.glb', 'models/yeast.glb', 'models/yeast_cannon.glb', 'models/mecha_wreck.glb', 'models/jet_wings_item.glb', 'models/jet_wings.glb'];
+const FILES = [COLLAPSED ? 'models/town_collapsed.glb' : 'models/town.glb', 'models/distant.glb', 'models/pancannon.glb', 'models/germboss.glb', 'models/bread.glb', 'models/grandpa.glb', 'models/girl.glb', 'models/grandma.glb', 'models/town_ruin.glb', 'models/mayor.glb', 'models/germmini.glb', 'models/workshop.glb', 'models/chief.glb', 'models/baker.glb', 'models/sludgeboss.glb', 'models/rockboss.glb', 'models/choco.glb', 'models/choco_tank.glb', 'models/yeast.glb', 'models/yeast_cannon.glb', 'models/mecha_wreck.glb', 'models/jet_wings_item.glb', 'models/jet_wings.glb', 'models/grandpa2.glb', 'models/girl2.glb'];
 const loaded = {}, total = {};
 // 公開版のモデルは meshopt で圧縮してある（25MB を超えるファイルは置けないため）
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -3101,7 +3101,7 @@ function creditsActor(id) {
     return { type: 'boss', root: m.root, mixer: m.mixer };
   }
   const cfg = RESIDENTS.find((r) => r.id === id);
-  const gltf = kindGltf[cfg.kind];
+  const gltf = kindGltf[cfg.modelKind || cfg.kind];
   const clip = (name) => THREE.AnimationClip.findByName(gltf.animations, name);
   const root = cloneSkinned(gltf.scene);
   scene.add(root);
@@ -4583,7 +4583,7 @@ const RESIDENT_KINDS = {
 const GRANDMA_DOOR = new THREE.Vector3(6.05, 0, 9.45);
 const RESIDENTS = [
   { id: '7-1', kind: 'grandpa', home: new THREE.Vector3(15, 0, 7.5), radius: 5 },   // スタート地点の西、表通り
-  { id: '4-1', kind: 'grandpa', home: new THREE.Vector3(-6, 0, -8.5), radius: 3 },   // 上の通り（表通りの一段上）の家並みの前
+  { id: '4-1', kind: 'grandpa', modelKind: 'grandpa2', home: new THREE.Vector3(-6, 0, -8.5), radius: 3 },   // 上の通り（表通りの一段上）の家並みの前。パレードで見分けがつくよう色違いのモデル
   { id: '2-2', kind: 'grandma', home: new THREE.Vector3(5, 0, 7), radius: 5,     // 表通り、家の前
     house: { door: GRANDMA_DOOR, way: [], out: [6.5, 18.5] } },
   { id: '7-2', kind: 'girl', home: new THREE.Vector3(19, 0, 6), radius: 3,          // 橋の上。帰りは橋を西へ渡る
@@ -4596,7 +4596,7 @@ const RESIDENTS = [
   // 西の丘のお城の塀の中（天守の南東の中庭）に立つ女の子。町の人ではないので guest：
   // おなかはすかず（パンを食べない）、町が崩壊しても丘へ避難せず、話すのは自分の台本（talks.json の castle）だけ。
   // 町のほう（東、+X）を向いて立っている。話すとジェットの羽（ITEMS.wings）をくれる。展示用の羽は女の子の横に浮かんでいる（WINGS_SHOW）
-  { id: 'castle', kind: 'girl', home: new THREE.Vector3(-272, 52.3, 18), radius: 0, face: Math.PI / 2, guest: true },
+  { id: 'castle', kind: 'girl', modelKind: 'girl2', home: new THREE.Vector3(-272, 52.3, 18), radius: 0, face: Math.PI / 2, guest: true },   // パレードで見分けがつくよう色違いのモデル
 ];
 // エンディングパレードの登場順（CREDITS_ORDER）は住人 id をハードコードしているので、
 // ここで id の変更に気づけるようにしておく（'player'・'boss:N' 以外は RESIDENTS に無ければならない）
@@ -4615,8 +4615,8 @@ const residents = [];
 const _rd = new THREE.Vector3();
 const _rm = new THREE.Vector3();
 function placeResidents(models) {
-  for (const { id, kind, home, radius, house, face, under, guest } of RESIDENTS) {
-    const gltf = models[kind], k = guest ? { ...RESIDENT_KINDS[kind], hungry: false } : RESIDENT_KINDS[kind];
+  for (const { id, kind, modelKind, home, radius, house, face, under, guest } of RESIDENTS) {
+    const gltf = models[modelKind || kind], k = guest ? { ...RESIDENT_KINDS[kind], hungry: false } : RESIDENT_KINDS[kind];
     const clip = (name) => THREE.AnimationClip.findByName(gltf.animations, name);
     const root = cloneSkinned(gltf.scene);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
@@ -5038,7 +5038,7 @@ function catchBread(b) {
 async function init() {
   const talksLoaded = loadTalks();   // 模型と同時に読む
   preloadPortraits();
-  const [town, distant, pancannon, germboss, bread, grandpa, girl, grandma, townRuin, mayor, germmini, workshop, chief, baker, sludgeboss, rockboss, choco, chocoTankGltf, yeastGltf, yeastCannonGltf, mechaWreck, jetWingsItem, jetWingsGltf] = await Promise.all(FILES.map(load));
+  const [town, distant, pancannon, germboss, bread, grandpa, girl, grandma, townRuin, mayor, germmini, workshop, chief, baker, sludgeboss, rockboss, choco, chocoTankGltf, yeastGltf, yeastCannonGltf, mechaWreck, jetWingsItem, jetWingsGltf, grandpa2, girl2] = await Promise.all(FILES.map(load));
   await talksLoaded;
   statusEl.textContent = 'シーンを組み立て中…';
   await new Promise((r) => setTimeout(r, 0));
@@ -5079,8 +5079,8 @@ async function init() {
   bossModels = [prepareBoss(germboss, BOSSES[0]), prepareBoss(sludgeboss, BOSSES[1]), prepareBoss(rockboss, BOSSES[2])];
   useBoss(0);
   setupBread(bread);
-  placeResidents({ grandpa, girl, grandma, mayor, baker, chief });
-  kindGltf = { grandpa, girl, grandma, mayor, baker, chief };
+  placeResidents({ grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 });
+  kindGltf = { grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 };
   setupDoor();
   setupGerms(germmini);   // 町人のそばに置くので、町人のあと
   setupProgress();        // 区画ごとのヨゴレと町人を数える（足りない区画にはヨゴレを足す）
