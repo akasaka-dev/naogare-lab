@@ -1658,6 +1658,9 @@ function thinkBubble() {
   };
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  // ミップマップを作ると、縁の透明（アルファ0・RGB黒）がにじんで黒い枠に見えてしまうので、ここでは作らない
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   sprite.renderOrder = 999;
   sprite.userData.draw = (dots) => {   // 「…」の点を 1 つずつ出す
@@ -2438,6 +2441,7 @@ function startFinale() {
   const out = new THREE.Vector3(feet.x - boss.position.x, 0, feet.z - boss.position.z).normalize();   // ボスからふわおへ
   finale = { t: 0, phase: 'glow', out, look: new THREE.Vector3(), faded: false, burst: false, wreck: false, puff: 0, dust: [] };
   savingOn = false;   // つづきからは、最後の体当たりの前から
+  stopTimeAttack();   // ここから先は操作できない演出（爆発→壊れたメカ→語り～パレード）なので、タイムアタックの計測はここまで
   document.getElementById('endingImg').src = endingSrc();   // エンディングの絵を先に読んでおく
   // ロボははね返されて地面に落ち、パン種は顔の中へ
   jetting = false; jetEndTime = 0; jetSpeed = 0;
@@ -2730,6 +2734,7 @@ function startYeastShot() {
     look: new THREE.Vector3(feet.x, feet.y + 1, feet.z), camPos: camera.position.clone(),
     faded: false, burst: false, wreck: false, puff: 0, dust: [], fly: null, glowMats: [], beam: null };
   savingOn = false;   // つづきからは、撃つ前から
+  stopTimeAttack();   // ここから先は操作できない演出（溜め→発射→語り～パレード）なので、タイムアタックの計測はここまで
   yeastAimed = false;
   jetting = false; jetEndTime = 0; jetSpeed = 0;
   jetVel.set(0, 0, 0); recoilVel.set(0, 0, 0); velY = 0;
@@ -2940,7 +2945,6 @@ function showEnding() {
   fadeEl.classList.remove('on');   // フィナーレの暗転はここまで。消さないと、パレード中に #ending を透明にしたときに黒いままになる
   endingDimEl.classList.remove('on');   // デバッグでやり直したときなど、前回の語りの暗さが残らないように
   endingEl.classList.add('on');
-  stopTimeAttack();   // タイムアタックの計測はここまで（ラム・パン種、どちらのエンディングでも）
   const img = document.getElementById('endingImg');
   if (finale.mode === 'shot') {
     endingEl.classList.add('plain');
