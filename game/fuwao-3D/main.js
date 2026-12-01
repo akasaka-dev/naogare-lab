@@ -4297,12 +4297,16 @@ function shaveBody() {
 }
 function updateProgress(dt, active) {
   // 区画のゲージが満タンになったら、区画を元に戻す
+  // ヨゴレもおなかをすかせた人もいない区画（spots・residents ともに 0）は、
+  // 何もしようがないままゲージが 0% で止まってしまうので、最初から元どおり扱いにする
   areaGauge.forEach((g, i) => {
-    if (g.done || !(g.spots.length + g.residents.length) || areaProgress(i) < 1) return;
+    if (g.done) return;
+    const empty = !(g.spots.length + g.residents.length);
+    if (!empty && areaProgress(i) < 1) return;
     g.done = true;
     restoreArea(ruinAreas[i].name);
     setTimeout(saveGame, 0);
-    showToast(`${AREA_NAMES[ruinAreas[i].name] || ruinAreas[i].name}が元に戻った！`);
+    if (!empty) showToast(`${AREA_NAMES[ruinAreas[i].name] || ruinAreas[i].name}が元に戻った！`);
   });
 
   bodyHitWait -= dt;
