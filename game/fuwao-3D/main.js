@@ -4279,12 +4279,23 @@ const KNOCK_DARK = 0.4;        // 真っ暗なままの時間（秒）
 const KNOCK_FADE_IN = 1.4;     // 工房の中で明るくなる長さ（秒）
 // 暗転の長さを変える（null でふつうの FADE_TIME に戻す。CSS の transition）
 function setFadeTime(sec) { fadeEl.style.transitionDuration = sec ? `${sec}s` : ''; }
-const GAMEOVER_BGM = 'sounds/bgm_gameover.mp3';   // まだ素材なし。置けばそのまま鳴る
+const GAMEOVER_BGM = 'sounds/bgm_gameover.mp3';
+// <audio> は、最初に画面を押した（触った）そのときに一度鳴らして止めておかないと、あとから
+// （操作をきっかけにせず）再生しようとしても iPhone などでは鳴らしてもらえない（bgm.el・creditsAudio と同じ理由）
 let gameoverAudio = null;
-function playGameOverBgm() {
-  if (!soundOn.bgm) return;
-  gameoverAudio ||= new Audio(GAMEOVER_BGM);
+function unlockGameOverAudio() {
+  if (gameoverAudio) return;
+  gameoverAudio = new Audio();
   gameoverAudio.loop = true;
+  gameoverAudio.volume = 0;
+  gameoverAudio.play().then(() => gameoverAudio.pause()).catch(() => { /* 自動再生できない環境 */ });
+}
+document.addEventListener('pointerdown', unlockGameOverAudio, { once: true, capture: true });
+function playGameOverBgm() {
+  if (!soundOn.bgm || !gameoverAudio) return;
+  gameoverAudio.pause();
+  gameoverAudio.src = GAMEOVER_BGM;
+  gameoverAudio.currentTime = 0;
   gameoverAudio.volume = BGM_VOL;
   gameoverAudio.play().catch(() => { /* まだ素材がない・自動再生できない環境 */ });
 }
