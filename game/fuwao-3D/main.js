@@ -3282,10 +3282,13 @@ function creditsFinished() {
   lead.style.display = 'block';
   if (finale.mode === 'shot') showTimeAttackAsk();
 }
-// 右上の「スキップ」。今のキャラを片づけて、最後まで行ったのと同じ終わり方にする
+// 右上の「スキップ」。今のキャラを片づけて、最後まで行ったのと同じ終わり方にする。
+// revealEndingImg() は、ふだんはパレードの最後（ふわおが消えてスタッフ表記のあと）に呼ばれる処理
+// （狙撃エンディングの絵を最後の絵に差し替える・隠していた絵を戻す）。スキップはそこを飛ばしてしまうので、ここで呼んでおく
 function skipCredits() {
   if (!credits) return;
   cleanupCreditsActor(credits.cur);
+  revealEndingImg();
   creditsFinished();
 }
 function startCredits() {
