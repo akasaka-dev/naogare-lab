@@ -456,6 +456,7 @@ const BGM_VOL = 0.35;        // BGM の大きさ
 const BGM_INDOOR = 0.6;      // 工房の中・オープニングでは、この倍
 const BGM_FADE = 0.6;        // 大きさが変わるときのなめらかさ（秒）
 const bgm = { el: null, gain: null, now: null };
+const gameOverBgm = { el: null, gain: null };   // ゲームオーバーの曲。bgm.el と同じしくみ（Web Audio につなぐ）で iPhone でも鳴るようにする
 // BGM と効果音の入・切（右上のボタン、M / K キー）。この端末に覚えておく
 const SOUND_KEY = 'fuwao3d:sound';
 const soundOn = { bgm: true, sfx: true };
@@ -506,6 +507,12 @@ function initAudio() {
   bgm.gain.gain.value = 0;
   audioCtx.createMediaElementSource(bgm.el).connect(bgm.gain).connect(audioCtx.destination);
   updateBgm(true);   // 押したその場で鳴らし始める（iPhone は押したときでないと鳴らせない）
+  // ゲームオーバーの曲も、bgm.el と同じ AudioContext につないでおく（あとから鳴らしても、この一度だけの解禁が効く）
+  gameOverBgm.el = new Audio();
+  gameOverBgm.el.loop = true;
+  gameOverBgm.gain = audioCtx.createGain();
+  gameOverBgm.gain.gain.value = 0;
+  audioCtx.createMediaElementSource(gameOverBgm.el).connect(gameOverBgm.gain).connect(audioCtx.destination);
   for (const a of Object.values(AMB)) {
     a.gain = audioCtx.createGain();
     a.gain.gain.value = 0;
@@ -4280,24 +4287,12 @@ const KNOCK_FADE_IN = 1.4;     // 工房の中で明るくなる長さ（秒）
 // 暗転の長さを変える（null でふつうの FADE_TIME に戻す。CSS の transition）
 function setFadeTime(sec) { fadeEl.style.transitionDuration = sec ? `${sec}s` : ''; }
 const GAMEOVER_BGM = 'sounds/bgm_gameover.mp3';
-// <audio> は、最初に画面を押した（触った）そのときに一度鳴らして止めておかないと、あとから
-// （操作をきっかけにせず）再生しようとしても iPhone などでは鳴らしてもらえない（bgm.el・creditsAudio と同じ理由）
-let gameoverAudio = null;
-function unlockGameOverAudio() {
-  if (gameoverAudio) return;
-  gameoverAudio = new Audio();
-  gameoverAudio.loop = true;
-  gameoverAudio.volume = 0;
-  gameoverAudio.play().then(() => gameoverAudio.pause()).catch(() => { /* 自動再生できない環境 */ });
-}
-document.addEventListener('pointerdown', unlockGameOverAudio, { once: true, capture: true });
 function playGameOverBgm() {
-  if (!soundOn.bgm || !gameoverAudio) return;
-  gameoverAudio.pause();
-  gameoverAudio.src = GAMEOVER_BGM;
-  gameoverAudio.currentTime = 0;
-  gameoverAudio.volume = BGM_VOL;
-  gameoverAudio.play().catch(() => { /* まだ素材がない・自動再生できない環境 */ });
+  if (!soundOn.bgm || !gameOverBgm.el) return;
+  gameOverBgm.el.src = GAMEOVER_BGM;
+  gameOverBgm.el.currentTime = 0;
+  gameOverBgm.gain.gain.value = BGM_VOL;
+  gameOverBgm.el.play().catch(() => { /* まだ素材がない・自動再生できない環境 */ });
 }
 function showGameOver() {
   knockout.gameover = true;
