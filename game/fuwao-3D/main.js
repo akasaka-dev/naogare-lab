@@ -1642,46 +1642,18 @@ const RAIN_PEAK = 45;           // ヨゴレが飛ぶ高さ（吐き出す所と
 const RETREAT_TURN = 1.8;       // 向きを変える時間（秒）
 const RETREAT_LEAVE = 4.2;      // 去っていく時間（秒）。最後の FADE_TIME で暗転する
 const RETREAT_SPEED = 12;       // 去っていく速さ（m/秒）
-let retreat = null;             // { t, yaw0, out: 町から外への向き, top, bubble, cam, look, faded }
+let retreat = null;             // { t, yaw0, out: 町から外への向き, top, cam, look, faded }
 let bossGone = false;
 const cutinEl = document.getElementById('cutin');
 const _rc = new THREE.Vector3();
-function thinkBubble() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 160;
-  const g = c.getContext('2d');
-  const cloud = () => {
-    g.fillStyle = '#fffaf0'; g.strokeStyle = '#3a2a1e'; g.lineWidth = 7;
-    g.clearRect(0, 0, 256, 160);
-    g.beginPath(); g.ellipse(128, 66, 112, 56, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    for (const [x, y, r] of [[64, 128, 14], [36, 148, 8]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
-  };
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  // ミップマップを作ると、縁の透明（アルファ0・RGB黒）がにじんで黒い枠に見えてしまうので、ここでは作らない
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  sprite.renderOrder = 999;
-  sprite.userData.draw = (dots) => {   // 「…」の点を 1 つずつ出す
-    cloud();
-    g.fillStyle = '#3a2a1e';
-    for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(86 + i * 42, 70, 11, 0, Math.PI * 2); g.fill(); }
-    tex.needsUpdate = true;
-  };
-  sprite.userData.draw(0);
-  return sprite;
-}
 function startRetreat() {
   // 体のてっぺん（トゲの球の上）。腕は振り上げることがあるので、大きさには入れない
   bossSpikes.getWorldPosition(_rc);
   const top = _rc.y + bossSpikeRadius;
   _rd.set(boss.position.x - BOSS_TARGET.x, 0, boss.position.z - BOSS_TARGET.z).normalize();
-  retreat = { t: 0, yaw0: boss.rotation.y, out: _rd.clone(), top, bubble: thinkBubble(), cam: new THREE.Vector3(), look: new THREE.Vector3(), faded: false, dots: -1,
+  retreat = { t: 0, yaw0: boss.rotation.y, out: _rd.clone(), top, cam: new THREE.Vector3(), look: new THREE.Vector3(), faded: false,
     rain: bossCfg.rain !== undefined ? rainPlan(bossCfg.rain) : [], shots: [], launched: 0, lookExtra: 0 };
   retreat.spew = retreat.rain.length ? RETREAT_SPEW : 0;
-  retreat.bubble.scale.set(0.01, 0.01, 1);
-  scene.add(retreat.bubble);
   bossVel.set(0, 0, 0);
   boss.scale.setScalar(1);
   // 攻撃の途中なら待機へ戻す（考えている間は攻撃しない）
@@ -1710,16 +1682,8 @@ function updateRetreat(dt) {
   const r = retreat, pos = boss.position;
   r.t += dt;
   const t1 = RETREAT_THINK, ts = t1 + r.spew, t2 = ts + RETREAT_TURN, t3 = t2 + RETREAT_LEAVE;
-  // 考える：首をかしげるように左右へゆっくり揺れ、「…」が 1 つずつ出る
+  // 考える：首をかしげるように左右へゆっくり揺れる
   boss.rotation.z = r.t < t1 ? Math.sin(r.t * 2.2) * 0.06 * Math.min(1, r.t * 2) : boss.rotation.z * Math.exp(-6 * dt);
-  r.bubble.visible = r.t < t1 + 0.3;
-  if (r.bubble.visible) {
-    const dots = Math.min(3, Math.floor(r.t / 0.5));
-    if (dots !== r.dots) { r.dots = dots; r.bubble.userData.draw(dots); }
-    r.bubble.position.set(pos.x, r.top + 3.5, pos.z);
-    const pop = Math.min(1, r.t * 3);
-    r.bubble.scale.set(11 * pop, 6.9 * pop, 1);
-  }
   // ヨゴレを空へ吐き出す：体をふるわせ、てっぺんから次々に打ち上げる。町の倒したヨゴレの場所へ落ちて、よみがえる
   if (r.spew && r.t >= t1 && r.t < ts) {
     const u = (r.t - t1) / r.spew;
@@ -1750,9 +1714,6 @@ function updateRetreat(dt) {
     while (r.launched < r.rain.length) launchRain(r, r.rain[r.launched++]);   // 念のため、残りも全部落とす
     for (const shot of r.shots) shot.t = RAIN_FLY;
     updateRain(r, 0);
-    scene.remove(r.bubble);
-    r.bubble.material.map.dispose();
-    r.bubble.material.dispose();
     boss.visible = false;
     boss.rotation.z = 0;
     if (retreatLine) retreatLine.visible = false;
@@ -3408,18 +3369,24 @@ const rankPanel = document.getElementById('rankPanel');
 const rankAskEl = rankPanel.querySelector('.rank-ask');
 const rankEntryEl = rankPanel.querySelector('.rank-entry');
 const rankListEl = rankPanel.querySelector('.rank-list');
+const rankDebugEl = rankPanel.querySelector('.rank-debug');
 function rankShow(which) {
   rankPanel.classList.add('on');
-  for (const el of [rankAskEl, rankEntryEl, rankListEl]) el.style.display = el === which ? '' : 'none';
+  for (const el of [rankAskEl, rankEntryEl, rankListEl, rankDebugEl]) el.style.display = el === which ? '' : 'none';
 }
-// エンディングの演出が終わったら呼ぶ。計測できていた（対象の実行だった）ときだけ、登録するか尋ねる
+// エンディングの演出が終わったら呼ぶ。計測できていた（対象の実行だった）ときだけ、登録するか尋ねる。
+// ?debug のときは、登録ダイアログの代わりに「対象外です」と出す（何も出ないと、登録できなかったのか気づけないので）
 function showTimeAttackAsk() {
-  if (!timeAttackResult) return;
+  if (!timeAttackResult) {
+    if (new URLSearchParams(location.search).has('debug')) rankShow(rankDebugEl);
+    return;
+  }
   const { seconds, hearts, equip } = timeAttackResult;
   rankPanel.querySelector('.rank-stats').textContent = `🤍${hearts}　装備${equip}/${TIME_ATTACK_EQUIP_MAX}　${formatTimeAttack(seconds)}`;
   rankShow(rankAskEl);
 }
 rankPanel.querySelector('.rank-no').addEventListener('click', () => rankPanel.classList.remove('on'));
+rankPanel.querySelector('.rank-debug-close').addEventListener('click', () => rankPanel.classList.remove('on'));
 rankPanel.querySelector('.rank-yes').addEventListener('click', () => rankShow(rankEntryEl));
 rankPanel.querySelector('.rank-submit').addEventListener('click', async () => {
   const { seconds, hearts, equip } = timeAttackResult;
