@@ -2892,6 +2892,8 @@ function showNarration(lines, onLine, onDone) {
 // （#endingNarration 側は white-space: pre-line。それでも入りきらないときは、その続きで折り返される）
 const RAM_NARRATION = ['ふわおはもう戻らない。', 'でも、みんな\nふわおのことを忘れないだろう。', 'ふわおの勇気を胸に\n町はその姿を取り戻していく……'];
 const SHOT_NARRATION = ['ふわおは町を守りきった。', '町が元の姿を取り戻すには、\n時間がかかるだろう。', 'だが、彼らには見える。\nよみがえった町と、人々の笑顔が。'];
+// 狙撃エンディングだけ、パレードでふわおが消えたあと・スタッフ表記の前に曲紹介を1枚はさむ（updateCredits 内で使う）
+const SHOT_SONG_CREDIT = ['エンディングテーマ\n　『electron』\n作詞　浜簪のに\n作曲　naogare'];
 function showEnding() {
   finale.phase = 'ending';
   requestEndingWakeLock();   // 語り～パレードは操作が無いので、携帯の画面が暗くならないようにする
@@ -3228,10 +3230,18 @@ function updateCredits(dt) {
       model.visible = false;
       jetting = false; jetEndTime = 1;
       stopCreditsJetSound();
-      C.phase = 'playerGone'; C.t = 0;
-      creditsStaffEl.classList.add('on');   // ふわおが消えたら、まだ真っ黒なうちにスタッフ表記を出す
+      const showStaff = () => { C.phase = 'playerGone'; C.t = 0; creditsStaffEl.classList.add('on'); };
+      // 狙撃エンディングだけ、ふわおが消えたあと・スタッフ表記の前に曲紹介をはさむ（真っ黒なまま）
+      if (finale.mode === 'shot') {
+        C.phase = 'songCredit'; C.t = 0;
+        showNarration(SHOT_SONG_CREDIT, null, () => { if (credits === C) showStaff(); });
+      } else {
+        showStaff();
+      }
       return;
     }
+  } else if (C.phase === 'songCredit') {
+    return;   // 曲紹介は showNarration 側の時間管理に任せ、ここでは何もしない（終わったら上のコールバックが次へ進める）
   } else {   // 'playerGone'：まずスタッフ表記を出し（真っ黒のまま）、終わったら絵をフェードインしていく
     if (C.t >= CREDITS_STAFF_SHOW) {
       if (creditsStaffEl.classList.contains('on')) { creditsStaffEl.classList.remove('on'); revealEndingImg(); }
@@ -3288,6 +3298,9 @@ function creditsFinished() {
 function skipCredits() {
   if (!credits) return;
   cleanupCreditsActor(credits.cur);
+  // 曲紹介の途中でスキップされた場合に備え、出しっぱなしにならないよう念のため消しておく（出ていなければ何もしない）
+  endingNarrationEl.classList.remove('on');
+  endingDimEl.classList.remove('on');
   revealEndingImg();
   creditsFinished();
 }
