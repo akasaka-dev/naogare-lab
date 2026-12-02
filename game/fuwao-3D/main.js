@@ -6819,7 +6819,9 @@ function updatePlayer(dt) {
     shaveBody();   // 撃ったパンの分だけ、からだが削れる
   }
   _move.addScaledVector(recoilVel, dt);
-  recoilVel.multiplyScalar(Math.exp(-(floating || !onGround ? RECOIL_DAMP_WATER : RECOIL_DAMP) * dt));
+  // 水の上・噴射中はすべるので反動が長く残る。ただのジャンプ中は、反動でジャンプの勢いが
+  // 消えてその場に着地したように見えないよう、地上と同じ速さで収める
+  recoilVel.multiplyScalar(Math.exp(-(floating || jetting ? RECOIL_DAMP_WATER : RECOIL_DAMP) * dt));
   shake *= Math.exp(-10 * dt);
 
   _prev.copy(feet);
@@ -6993,16 +6995,21 @@ function updateAnimation(dt) {
   // 噴射していないときは、炎も煙も出ていない最初のフレーム（230）にしておく
   jetFxAction.time = jetShown ? jetAction.time : 0;
 
+  // 動きながら撃っているときは、反動の見た目（直立・後ろへずれる）より歩きを優先する
+  // （止まって撃つときだけ、今までどおり反動のポーズを見せる）
+  const stillFiring = firing && moveSpeed <= 0.2;
+  if (firing) fireAction.setEffectiveWeight(stillFiring ? 1 : 0);
+
   const inAir = !onGround || landTime < LAND_TIME;
-  jetWeight += ((jetShown && !firing ? 1 : 0) - jetWeight) * blend;
-  airWeight += ((inAir && !jetShown && !firing ? 1 : 0) - airWeight) * blend;
+  jetWeight += ((jetShown && !stillFiring ? 1 : 0) - jetWeight) * blend;
+  airWeight += ((inAir && !jetShown && !stillFiring ? 1 : 0) - airWeight) * blend;
 
   // 速さに比例して脚を速くする（歩きで WALK_ANIM_RATE、走りでも RUN_ANIM_RATE まで）
   // 浮かんでいるときは流されているだけでは脚を動かさず、漕いでいる間だけ水をかく
   const walking = floating ? paddling : moveSpeed > 0.2 && onGround;
   walkWeight += ((walking ? 1 : 0) - walkWeight) * (1 - Math.exp(-10 * dt));
   walkAction.timeScale = floating ? WALK_ANIM_RATE * 0.8 : Math.min(RUN_ANIM_RATE, (moveSpeed / WALK_SPEED) * WALK_ANIM_RATE);
-  const groundW = firing ? 0 : Math.max(0, 1 - airWeight - jetWeight);
+  const groundW = stillFiring ? 0 : Math.max(0, 1 - airWeight - jetWeight);
   walkAction.setEffectiveWeight(groundW * walkWeight);
   idleAction.setEffectiveWeight(groundW * (1 - walkWeight));
   airAction.setEffectiveWeight(airWeight);
@@ -7017,7 +7024,7 @@ function updateAnimation(dt) {
   model.rotation.z = swayZ;
   // モデルは自分の原点を中心に回るので、発射中のずらし（ロボの 1.44m 後ろが原点）も回して
   // ロボの足元を中心に傾くようにする
-  if (firing) model.position.copy(fireOffset).applyEuler(model.rotation);
+  if (stillFiring) model.position.copy(fireOffset).applyEuler(model.rotation);
   else model.position.set(0, 0, 0);
   mixer.update(dt);
 }
