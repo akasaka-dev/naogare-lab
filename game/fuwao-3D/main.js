@@ -6559,6 +6559,10 @@ let jetTilt = 0;        // あおりで機首が上がっている角度
 let recoiled = false;   // この発射の反動はもう受けた
 const recoilVel = new THREE.Vector3();
 let shake = 0;          // カメラのゆれの強さ
+// 歩きながら撃ったとき用の、見た目だけの反動（実際の位置は動かさず、モデルの表示だけ少し後ろへずらしてすぐ戻す）
+let fireKick = 0;
+const FIRE_KICK_PEAK = 0.12;   // 後ろへずれる量（m）
+const FIRE_KICK_DECAY = 11;    // 戻る速さ
 let jetEndTime = 1;     // 噴射をやめてからの時間（炎が消えるまで）
 let landTime = 1;       // 着地してからの時間
 
@@ -6812,6 +6816,7 @@ function updatePlayer(dt) {
     recoiled = true;
     recoilVel.set(-Math.sin(heading), 0, -Math.cos(heading)).multiplyScalar(RECOIL_SPEED);
     shake = 1;
+    fireKick = FIRE_KICK_PEAK;
   }
   if (firing && !shotSpawned && fireAction.time >= (muzzleFrame - 100) / ANIM_FPS) {
     shotSpawned = true;
@@ -6823,6 +6828,7 @@ function updatePlayer(dt) {
   // 消えてその場に着地したように見えないよう、地上と同じ速さで収める
   recoilVel.multiplyScalar(Math.exp(-(floating || jetting ? RECOIL_DAMP_WATER : RECOIL_DAMP) * dt));
   shake *= Math.exp(-10 * dt);
+  fireKick *= Math.exp(-FIRE_KICK_DECAY * dt);
 
   _prev.copy(feet);
   // 1 フレームの移動を MOVE_SUBSTEP ずつに分けて進め、そのたびに足元の高さを拾う。
@@ -7025,6 +7031,9 @@ function updateAnimation(dt) {
   // モデルは自分の原点を中心に回るので、発射中のずらし（ロボの 1.44m 後ろが原点）も回して
   // ロボの足元を中心に傾くようにする
   if (stillFiring) model.position.copy(fireOffset).applyEuler(model.rotation);
+  // 動きながら撃ったときは、反動のポーズの代わりに「少し後ろへずれて、すぐ戻る」見た目だけの動きを添える
+  // （実際の位置は変えない。物理的な正しさより、撃った手応えを優先。向きは fireOffset と同じ＝反動の後ろ向き）
+  else if (fireKick > 1e-3 && fireOffset.lengthSq() > 0) model.position.copy(fireOffset).setLength(fireKick).applyEuler(model.rotation);
   else model.position.set(0, 0, 0);
   mixer.update(dt);
 }
