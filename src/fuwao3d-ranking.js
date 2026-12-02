@@ -12,7 +12,7 @@ import { checkRateLimit } from './rate-limit.js';
 const GAME_ID = 'fuwao3d';
 const STAGE = 1; // game_sessions.stage has no meaning here — fixed constant so the column stays NOT NULL
 const MIN_SECONDS = 30;        // nobody clears the game in under 30 seconds
-const MAX_SECONDS = 3 * 60 * 60; // matches SESSION_MAX_AGE_MS below — a session can't outlive its own token anyway
+const MAX_SECONDS = 10 * 60 * 60; // matches SESSION_MAX_AGE_MS below — a session can't outlive its own token anyway
 const MIN_HEARTS = 1;          // the revive counter (🤍) starts at 1 and only goes up
 const MAX_HEARTS = 999;
 const MIN_EQUIP = 0;
@@ -20,7 +20,7 @@ const MAX_EQUIP = 5;           // all 5 items (ITEMS in main.js): solidifier, ch
 const MAX_NAME_LENGTH = 20;
 const DEFAULT_NAME = 'ふわお';
 const RANKING_LIMIT = 10;
-const SESSION_MAX_AGE_MS = 3 * 60 * 60 * 1000; // 3 hours — generous for a single continuous clear attempt
+const SESSION_MAX_AGE_MS = 10 * 60 * 60 * 1000; // 10 hours — じっくり探索しながらのプレイでも3時間はすぐ超えるため、十分な余裕を持たせる
 
 function jsonResponse(data, status) {
   return new Response(JSON.stringify(data), {
