@@ -6780,11 +6780,6 @@ function updatePlayer(dt) {
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || stickRun;
   const speed = floating ? (fast ? PADDLE_SPEED_FAST : PADDLE_SPEED) : fast ? RUN_SPEED : WALK_SPEED;
   paddling = floating && !jetting && _move.lengthSq() > 0;
-  // 撃っている間は進まず、向きだけ変えられる（外れたら向き直してすぐ撃ち直せる）
-  if (firing && !jetting) {
-    if (view.thirdPerson && _move.lengthSq() > 0) heading = turnToward(heading, Math.atan2(_move.x, _move.z), 1 - Math.exp(-12 * dt));
-    _move.set(0, 0, 0);
-  }
   if (jetting) {
     // 噴射中はロボの正面へ進む。入力の方向（一人称ならカメラの正面）へ少しずつ旋回する
     const hasInput = _move.lengthSq() > 0;
