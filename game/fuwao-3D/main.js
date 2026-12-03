@@ -2049,6 +2049,7 @@ const DUST_COLOR = lin(0.72, 0.6, 0.45);           // 砂煙の霧の色
 let collapse = null;              // { t, out, side, dust: [], puff, camB, camC, look, faded, swapping }
 let townCollapsed = false;
 let townGroup = null, distantGroup = null, foamObjs = [], collapsedLoading = null;
+let riverRock = null;   // 町の南、川が山へ続いていくあたりに隠してある、出番前のアラシ3（崩壊時に片付ける）
 const dustEl = document.getElementById('dust');
 // 崩壊した町は大きいので、ステージ 3 になったら裏で読み込んでおく
 function preloadCollapsed() {
@@ -2234,6 +2235,7 @@ async function collapseTown() {
   scene.remove(townGroup);
   townGroup.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   if (windmill) { scene.remove(windmill); windmill = null; }
+  if (riverRock) { scene.remove(riverRock); riverRock = null; }   // 隠してあったアラシ3 も、崩壊後は片付ける
   for (const o of foamObjs) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
   foamObjs = [];
   for (const a of ruinAreas) {
@@ -5109,6 +5111,17 @@ async function init() {
   setupPilot();
   bossModels = [prepareBoss(germboss, BOSSES[0]), prepareBoss(sludgeboss, BOSSES[1]), prepareBoss(rockboss, BOSSES[2])];
   useBoss(0);
+  // 隠し要素：川が山へただ続いているだけに見える、その地形がほんとうに途切れる map の端（z=500 でちぎれる）
+  // すぐ手前の岸に、出番前のアラシ3 のコピーを横向きのまま半分だけ土に埋めて置いておく
+  // （本体はコピーなので、本編のアラシ3には影響しない）。
+  // 顔（RB_Hurt_Face）は川上＝町側を向かないよう、回転は加えない（モデルは +Z が正面）
+  riverRock = cloneSkinned(rockboss.scene);
+  _o.set(10, 400, 470);
+  const riverRockHit = cast(_o, DOWN, 800);
+  riverRock.position.set(10, (riverRockHit ? riverRockHit.point.y : 6) - 20.6, 470);   // 20.6：半分が土に埋もれる沈み量（モデルの大きさから）
+  riverRock.rotation.y = 0;
+  riverRock.visible = true;   // クローン元（出番前のアラシ3本体）は隠してあるので、コピーのほうは見えるようにする
+  scene.add(riverRock);
   setupBread(bread);
   placeResidents({ grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 });
   kindGltf = { grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 };
