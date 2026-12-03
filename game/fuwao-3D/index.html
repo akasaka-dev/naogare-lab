@@ -175,6 +175,9 @@
   body.freecam.touch.playing #touchUI .btn-fc-up, body.freecam.touch.playing #touchUI .btn-fc-down { display: flex; }
   /* 自由カメラが有効な間は、通常の移動系ボタン（ジャンプ・発射・前）は紛らわしいので隠す（移動は左スティックのまま使う） */
   body.freecam #touchUI .btn-jump, body.freecam #touchUI .btn-fire, body.freecam #touchUI .btn-front { display: none !important; }
+  /* 自由カメラでしばらく操作していないとき：スクリーンショット用に、ステータスや残りのボタンも全部隠す（操作すればすぐ戻る） */
+  body.freecam-idle #touchUI, body.freecam-idle #meters, body.freecam-idle #hud,
+  body.freecam-idle #sound, body.freecam-idle #crosshair, body.freecam-idle #talkHint { display: none !important; }
   #overlay .touch-help { display: none; margin-top: 10px; font-size: 14px; line-height: 1.7; }
   body.touch #overlay table { display: none; }
   body.touch #overlay .touch-help { display: block; }

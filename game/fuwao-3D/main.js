@@ -33,6 +33,9 @@ const CAM_DISTANCE = 4.2;     // 三人称カメラの距離
 const CAM_TARGET_HEIGHT = 1.4;
 const MOUSE_SENS = 0.0025;
 const STICK_RUN = 0.85;       // スマホのスティックをこれより大きく倒すと走る
+// ?debug の自由カメラでスクリーンショットを撮るとき、無操作なら一時的に隠す対象（吹き出し・アイコン・矢印）。
+// 実体は消さず visible だけ切り替えるので、元の状態（表示・非表示）へそのまま戻せる
+const fcHideable = [];
 const ROBOT_HEIGHT = 1.75;     // 旗の先まで（天井の当たり判定に使う）
 const FUWAO_HEIGHT = 1.62;     // ふわおの頭のてっぺんまで
 const GRAVITY = 18;
@@ -4121,6 +4124,7 @@ function makeArrow(color) {
   group.scale.setScalar(ARROW_SIZE);
   group.visible = false;
   scene.add(group);
+  fcHideable.push(group);   // ?debug の自由カメラでスクリーンショットを撮るとき、無操作なら一時的に隠す対象
   return group;
 }
 // 助けを呼ぶアイコン（色の丸に「！」）。呼んでいる町人の頭の上（町人のいない区画はヨゴレの上）に、いつも手前に出す
@@ -4181,6 +4185,7 @@ function makeHelpIcon(color, kind = 'germ') {
   icon.visible = false;
   icon.userData.noOutline = true;   // 画面に貼る絵なので、輪郭線の回には入れない
   scene.add(icon);
+  fcHideable.push(icon);   // ?debug の自由カメラでスクリーンショットを撮るとき、無操作なら一時的に隠す対象
   return icon;
 }
 // まだ呼んでいない区画のうち、ふわおにいちばん近い区画が助けを呼ぶ
@@ -5497,6 +5502,7 @@ function placeSign(text) {
   sign.userData.noOutline = true;
   setSignText(sign, text);
   scene.add(sign);
+  fcHideable.push(sign);   // ?debug の自由カメラでスクリーンショットを撮るとき、無操作なら一時的に隠す対象
   return sign;
 }
 // 札の文字を書きかえる（吹き出しの形の絵を作り直す）
@@ -7096,10 +7102,41 @@ const FREECAM_SPEED_START = 10;   // m/秒（ホイールで 2〜100 の範囲�
 const _fcFwd = new THREE.Vector3();
 const _fcRight = new THREE.Vector3();
 const _fcDummy = new THREE.Object3D();
+// スクリーンショット用：自由カメラが有効で、しばらく何も操作していなければ
+// ステータス（燃料・からだ等）や各種ボタンを隠す（操作すればすぐ戻る）
+const FREECAM_IDLE_MS = 1200;
+let fcIdleTimer = null;
+// 隠している間、毎フレーム tick() の最後で fcHideable を visible=false に上書きする（下で元から
+// 表示・非表示を毎フレーム計算し直している通常ロジックに、あとから勝つだけ）。戻すときは
+// このフラグを false にするだけでよく、元の値を覚えておく必要がない（通常ロジックが次のフレームで
+// 正しい表示・非表示を自分で計算し直してくれるため）
+let fcMarkersHidden = false;
+function fcNoteActivity() {
+  if (!freeCam) return;
+  document.body.classList.remove('freecam-idle');
+  fcMarkersHidden = false;
+  clearTimeout(fcIdleTimer);
+  fcIdleTimer = setTimeout(() => {
+    if (!freeCam) return;
+    document.body.classList.add('freecam-idle');
+    fcMarkersHidden = true;
+  }, FREECAM_IDLE_MS);
+}
+window.addEventListener('pointerdown', fcNoteActivity, true);
+window.addEventListener('pointermove', fcNoteActivity, true);
+window.addEventListener('keydown', fcNoteActivity, true);
+window.addEventListener('wheel', fcNoteActivity, { passive: true });
 function toggleFreeCam() {
-  if (freeCam) { freeCam = null; document.body.classList.remove('freecam'); return; }
+  if (freeCam) {
+    freeCam = null;
+    clearTimeout(fcIdleTimer);
+    document.body.classList.remove('freecam', 'freecam-idle');
+    fcMarkersHidden = false;
+    return;
+  }
   freeCam = { pos: camera.position.clone(), yaw: view.yaw, pitch: view.pitch, fov: camera.fov, speed: FREECAM_SPEED_START };
   document.body.classList.add('freecam'); // スマホ用の上昇・下降ボタンを出す目印（CSS 側）
+  fcNoteActivity();
 }
 function updateFreeCamFly(dt) {
   camera.getWorldDirection(_fcFwd);
@@ -7226,6 +7263,8 @@ function tick(dt, active) {
   if (bossIntro) bossIntroCamera(dt);
   if (collapse) collapseCamera(dt);
   if (finale) finaleCamera(dt);
+  // 自由カメラが無操作で隠れている間：上の各 update○○ が毎フレーム計算し直す表示・非表示に、最後に上書きで勝つ
+  if (fcMarkersHidden) for (const o of fcHideable) o.visible = false;
 }
 
 // ---- ループ ----
