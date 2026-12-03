@@ -5112,16 +5112,17 @@ async function init() {
   bossModels = [prepareBoss(germboss, BOSSES[0]), prepareBoss(sludgeboss, BOSSES[1]), prepareBoss(rockboss, BOSSES[2])];
   useBoss(0);
   // 隠し要素：川が山へただ続いているだけに見える、その地形がほんとうに途切れる map の端（z=500 でちぎれる）
-  // すぐ手前の岸に、出番前のアラシ3 のコピーを横向きのまま半分だけ土に埋めて置いておく
+  // すぐ手前の岸に、出番前のアラシ3 のコピーを半分だけ土に埋めて置いておく
   // （本体はコピーなので、本編のアラシ3には影響しない）。
-  // 顔（RB_Hurt_Face）は川上＝町側を向かないよう、回転は加えない（モデルは +Z が正面）
+  // 顔（RB_Hurt_Face）は川沿いの道（-X が川上側の岸）からは見えないよう、西側の斜面に埋もれる向きにする
+  // （モデルは +Z が正面。-90°回すと +X 側が正面になり、川から離れて山の斜面へめり込む）
   riverRock = cloneSkinned(rockboss.scene);
   _o.set(10, 400, 478);
   const riverRockHit = cast(_o, DOWN, 800);
-  // 478：顔のある側（+Z）が地形の終端（z=500）にぴったり着くように。これより手前だと、
-  // 奥へまわり込まれたときに顔が見えてしまう（地形の終端より先には立てないので、まわり込めなくなる）
+  // 478：地形の終端（z=500）のすぐ手前。これより手前だと、奥へまわり込まれて顔が見えてしまう
+  // （地形の終端より先には立てないので、まわり込めなくなる）
   riverRock.position.set(10, (riverRockHit ? riverRockHit.point.y : 6) - 20.6, 478);
-  riverRock.rotation.y = 0;
+  riverRock.rotation.y = -Math.PI / 2;
   riverRock.visible = true;   // クローン元（出番前のアラシ3本体）は隠してあるので、コピーのほうは見えるようにする
   scene.add(riverRock);
   setupBread(bread);
