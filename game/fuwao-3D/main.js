@@ -5116,9 +5116,11 @@ async function init() {
   // （本体はコピーなので、本編のアラシ3には影響しない）。
   // 顔（RB_Hurt_Face）は川上＝町側を向かないよう、回転は加えない（モデルは +Z が正面）
   riverRock = cloneSkinned(rockboss.scene);
-  _o.set(10, 400, 470);
+  _o.set(10, 400, 478);
   const riverRockHit = cast(_o, DOWN, 800);
-  riverRock.position.set(10, (riverRockHit ? riverRockHit.point.y : 6) - 20.6, 470);   // 20.6：半分が土に埋もれる沈み量（モデルの大きさから）
+  // 478：顔のある側（+Z）が地形の終端（z=500）にぴったり着くように。これより手前だと、
+  // 奥へまわり込まれたときに顔が見えてしまう（地形の終端より先には立てないので、まわり込めなくなる）
+  riverRock.position.set(10, (riverRockHit ? riverRockHit.point.y : 6) - 20.6, 478);
   riverRock.rotation.y = 0;
   riverRock.visible = true;   // クローン元（出番前のアラシ3本体）は隠してあるので、コピーのほうは見えるようにする
   scene.add(riverRock);
