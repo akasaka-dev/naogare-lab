@@ -873,7 +873,7 @@ function rebuildRuinCollider() {
   const meshes = ruinAreas.flatMap((a) => (a.restored ? a.townSolid : a.ruinSolid));
   ruinCollider?.geometry.dispose();
   ruinCollider = meshes.length ? bvhMesh(meshes) : null;
-  colliders = ruinCollider ? [collider, ruinCollider] : [collider];
+  colliders = [collider, ruinCollider, riverRockCollider].filter(Boolean);
 }
 
 // 区画を元の町に戻す（パンを届けたときなどに呼ぶ）。部品は薄くなって消え、色は数秒かけて戻る
@@ -2050,6 +2050,7 @@ let collapse = null;              // { t, out, side, dust: [], puff, camB, camC,
 let townCollapsed = false;
 let townGroup = null, distantGroup = null, foamObjs = [], collapsedLoading = null;
 let riverRock = null;   // 町の南、川が山へ続いていくあたりに隠してある、出番前のアラシ3（崩壊時に片付ける）
+let riverRockCollider = null;   // riverRock の当たり判定（崩壊時に片付ける）
 const dustEl = document.getElementById('dust');
 // 崩壊した町は大きいので、ステージ 3 になったら裏で読み込んでおく
 function preloadCollapsed() {
@@ -2236,6 +2237,7 @@ async function collapseTown() {
   townGroup.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   if (windmill) { scene.remove(windmill); windmill = null; }
   if (riverRock) { scene.remove(riverRock); riverRock = null; }   // 隠してあったアラシ3 も、崩壊後は片付ける
+  if (riverRockCollider) { riverRockCollider.geometry.dispose(); riverRockCollider = null; }
   for (const o of foamObjs) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
   foamObjs = [];
   for (const a of ruinAreas) {
@@ -5125,6 +5127,13 @@ async function init() {
   riverRock.rotation.y = -Math.PI / 2;
   riverRock.visible = true;   // クローン元（出番前のアラシ3本体）は隠してあるので、コピーのほうは見えるようにする
   scene.add(riverRock);
+  // 見た目だけでなく当たり判定も付ける（岩に乗れて、すり抜けない）。ワールド座標に焼き込んだ形で
+  // 専用の BVH を 1 つ作り、rebuildRuinCollider() が組み立てる colliders に含める
+  riverRock.updateMatrixWorld(true);
+  const riverRockSolid = [];
+  riverRock.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); riverRockSolid.push({ geometry: g }); } });
+  riverRockCollider = bvhMesh(riverRockSolid);
+  rebuildRuinCollider();
   setupBread(bread);
   placeResidents({ grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 });
   kindGltf = { grandpa, girl, grandma, mayor, baker, chief, grandpa2, girl2 };
