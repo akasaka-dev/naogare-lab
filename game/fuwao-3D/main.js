@@ -1043,6 +1043,7 @@ function fire() {
 }
 
 if (new URLSearchParams(location.search).has('debug')) {
+  document.body.classList.add('debug'); // スマホでも自由カメラのボタンを出すための目印
   window.__fuwao = {
     THREE, cast, get feet() { return feet; }, camera, respawn, player,
     get view() { return view; },
@@ -6569,6 +6570,7 @@ const touch = createTouchControls({
   respawn: () => { releaseAll(); respawn(); },   // 押しっぱなしで残ったときも「戻る」で直る
   pause: () => pause(),
   isPlaying: () => playing,
+  fcToggle: () => toggleFreeCam(),
 });
 
 // 別のウィンドウへ移ったり画面が隠れたりしたあいだにキーや指を離すと、離したことが届かず
@@ -7095,20 +7097,25 @@ const _fcFwd = new THREE.Vector3();
 const _fcRight = new THREE.Vector3();
 const _fcDummy = new THREE.Object3D();
 function toggleFreeCam() {
-  if (freeCam) { freeCam = null; return; }
+  if (freeCam) { freeCam = null; document.body.classList.remove('freecam'); return; }
   freeCam = { pos: camera.position.clone(), yaw: view.yaw, pitch: view.pitch, fov: camera.fov, speed: FREECAM_SPEED_START };
+  document.body.classList.add('freecam'); // スマホ用の上昇・下降ボタンを出す目印（CSS 側）
 }
 function updateFreeCamFly(dt) {
   camera.getWorldDirection(_fcFwd);
   _fcRight.crossVectors(_fcFwd, camera.up).normalize();
-  const fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  // スマホの左スティックでも移動できるように（倒した向きへ。updatePlayer() と同じ考え方）
+  const { stick } = touch;
+  const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.mag > STICK_RUN;
   const spd = freeCam.speed * (fast ? 3 : 1) * dt;
   if (keys.has('KeyW') || keys.has('ArrowUp')) freeCam.pos.addScaledVector(_fcFwd, spd);
   if (keys.has('KeyS') || keys.has('ArrowDown')) freeCam.pos.addScaledVector(_fcFwd, -spd);
   if (keys.has('KeyD') || keys.has('ArrowRight')) freeCam.pos.addScaledVector(_fcRight, spd);
   if (keys.has('KeyA') || keys.has('ArrowLeft')) freeCam.pos.addScaledVector(_fcRight, -spd);
-  if (keys.has('Space')) freeCam.pos.y += spd;
-  if (keys.has('ControlLeft') || keys.has('ControlRight')) freeCam.pos.y -= spd;
+  if (stick.mag > 0) freeCam.pos.addScaledVector(_fcFwd, -stick.y * spd).addScaledVector(_fcRight, stick.x * spd);
+  // FcUp / FcDown はスマホの専用ボタンから（keys セットに文字列として入るだけで、実際のキーとはぶつからない）
+  if (keys.has('Space') || keys.has('FcUp')) freeCam.pos.y += spd;
+  if (keys.has('ControlLeft') || keys.has('ControlRight') || keys.has('FcDown')) freeCam.pos.y -= spd;
 }
 function updateCamera() {
   player.position.copy(feet);

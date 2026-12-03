@@ -162,6 +162,19 @@
   #touchUI .btn-time { right: calc(116px + env(safe-area-inset-right)); }
   /* 「前」（カメラをロボの正面へ）はジャンプの真上。親指ですぐ押せるように */
   #touchUI .btn-front { top: auto; right: calc(42px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
+  /* ?debug 専用：自由カメラ（スクリーンショット・紹介ビデオ撮影用）をスマホからも操作するためのボタン。通常プレイには出さない */
+  #touchUI .btn-fc-toggle { display: none; width: 72px; height: 36px; border-radius: 18px; font-size: 12px;
+    left: calc(12px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top));
+    background: rgba(60,110,230,0.6); }
+  body.debug.touch.playing #touchUI .btn-fc-toggle { display: flex; }
+  /* ジャンプ・発射・前のボタンがあった右下の空きに置く（自由カメラの間はそちらを隠すので） */
+  #touchUI .btn-fc-up, #touchUI .btn-fc-down { display: none; width: 64px; height: 64px; font-size: 24px;
+    right: calc(28px + env(safe-area-inset-right)); background: rgba(60,110,230,0.6); }
+  #touchUI .btn-fc-up { bottom: calc(118px + env(safe-area-inset-bottom)); }
+  #touchUI .btn-fc-down { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body.freecam.touch.playing #touchUI .btn-fc-up, body.freecam.touch.playing #touchUI .btn-fc-down { display: flex; }
+  /* 自由カメラが有効な間は、通常の移動系ボタン（ジャンプ・発射・前）は紛らわしいので隠す（移動は左スティックのまま使う） */
+  body.freecam #touchUI .btn-jump, body.freecam #touchUI .btn-fire, body.freecam #touchUI .btn-front { display: none !important; }
   #overlay .touch-help { display: none; margin-top: 10px; font-size: 14px; line-height: 1.7; }
   body.touch #overlay table { display: none; }
   body.touch #overlay .touch-help { display: block; }
@@ -394,6 +407,9 @@
   <div class="btn btn-small btn-time">時</div>
   <div class="btn btn-small btn-view">視点</div>
   <div class="btn btn-small btn-pause">II</div>
+  <div class="btn btn-fc-toggle">FreeCam</div>
+  <div class="btn btn-fc-up">↑</div>
+  <div class="btn btn-fc-down">↓</div>
 </div>
 <div id="talk">
   <img class="talk-portrait" alt="">
