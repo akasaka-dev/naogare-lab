@@ -1103,6 +1103,30 @@ if (new URLSearchParams(location.search).has('debug')) {
     // 例: __fuwao.talk(3)（residents の番号の人と話す）
     talk(i) { startTalk(residents[i]); },
     advanceTalk,
+    // スクリーンショット撮影用の自由カメラ（プレイヤー追従を切って、好きな位置・向きに固定する）。
+    // ゲーム中に G キーでも同じオン・オフができ、オンの間はドラッグ／ポインターロックでの見回しと
+    // WASD＋Space／Ctrl での移動がそのままこのカメラに効く（ホイールで速さを調整）。
+    // 例: __fuwao.freeCam.start(20, 90, -40); __fuwao.freeCam.lookAt(0, 0, 12); __fuwao.render();
+    //     __fuwao.freeCam.fov = 50;  __fuwao.freeCam.stop();  で元のカメラに戻す
+    freeCam: {
+      get on() { return !!freeCam; },
+      start(x, y, z) { freeCam = { pos: new THREE.Vector3(x, y, z), yaw: view.yaw, pitch: view.pitch, fov: camera.fov, speed: FREECAM_SPEED_START }; },
+      stop() { freeCam = null; },
+      set(x, y, z) { freeCam?.pos.set(x, y, z); },
+      get pos() { return freeCam?.pos; },
+      lookAt(x, y, z) {
+        if (!freeCam) return;
+        _fcDummy.position.copy(freeCam.pos);
+        _fcDummy.up.set(0, 1, 0);
+        _fcDummy.lookAt(x, y, z);
+        freeCam.pitch = -_fcDummy.rotation.x;
+        freeCam.yaw = _fcDummy.rotation.y;
+      },
+      get yaw() { return freeCam?.yaw; }, set yaw(v) { if (freeCam) freeCam.yaw = v; },
+      get pitch() { return freeCam?.pitch; }, set pitch(v) { if (freeCam) freeCam.pitch = v; },
+      get fov() { return freeCam?.fov; }, set fov(v) { if (freeCam) freeCam.fov = v; },
+      get speed() { return freeCam?.speed; }, set speed(v) { if (freeCam) freeCam.speed = v; },
+    },
   };
 }
 
@@ -6469,6 +6493,12 @@ document.getElementById('talk').addEventListener('pointerdown', (e) => {
   if (e.button === 0 && !document.pointerLockElement) advanceTalk();
 });
 function lookBy(dYaw, dPitch) {
+  // ?debug の自由カメラ中は、ドラッグ／ポインターロックでの見回しをそのままカメラの向きに使う
+  if (freeCam) {
+    freeCam.yaw -= dYaw;
+    freeCam.pitch = THREE.MathUtils.clamp(freeCam.pitch + dPitch, -1.4, 1.4);
+    return;
+  }
   if (dYaw || dPitch) recentering = false;   // 自分で回したら、正面へ戻すのをやめる
   view.yaw -= dYaw;
   const [lo, hi] = view.thirdPerson ? [-0.35, 1.2] : [-1.4, 1.4];
@@ -6479,7 +6509,9 @@ window.addEventListener('pointermove', (e) => {
   lookBy(e.movementX * MOUSE_SENS, e.movementY * MOUSE_SENS);
 });
 window.addEventListener('wheel', (e) => {
-  if (!playing || !view.thirdPerson) return;
+  if (!playing) return;
+  if (freeCam) { freeCam.speed = THREE.MathUtils.clamp(freeCam.speed - Math.sign(e.deltaY) * 2, 2, 100); return; }
+  if (!view.thirdPerson) return;
   view.distance = THREE.MathUtils.clamp(view.distance + Math.sign(e.deltaY) * 0.5, 2.0, 9.0);
 }, { passive: true });
 
@@ -6502,6 +6534,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyC') recenterCamera();
   if (e.code === 'Space') e.preventDefault();
+  // ?debug 専用：G で自由カメラのオン・オフ（ドラッグで見回し、WASD＋Space／Ctrlで移動）
+  if (e.code === 'KeyG' && !e.repeat && new URLSearchParams(location.search).has('debug')) toggleFreeCam();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -7053,11 +7087,43 @@ function updateAnimation(dt) {
 
 const _target = new THREE.Vector3();
 const _lookDir = new THREE.Vector3();
+// ?debug 専用の自由カメラ（スクリーンショット撮影用）。有効な間はプレイヤー追従をやめて、ここの値をそのままカメラに使う
+// G キーでオン・オフ（ドラッグ／ポインターロックでの見回しは lookBy() 側で、WASD＋Space／Ctrl での移動は updateFreeCamFly() で振り替える）
+let freeCam = null;
+const FREECAM_SPEED_START = 10;   // m/秒（ホイールで 2〜100 の範囲に調整できる）
+const _fcFwd = new THREE.Vector3();
+const _fcRight = new THREE.Vector3();
+const _fcDummy = new THREE.Object3D();
+function toggleFreeCam() {
+  if (freeCam) { freeCam = null; return; }
+  freeCam = { pos: camera.position.clone(), yaw: view.yaw, pitch: view.pitch, fov: camera.fov, speed: FREECAM_SPEED_START };
+}
+function updateFreeCamFly(dt) {
+  camera.getWorldDirection(_fcFwd);
+  _fcRight.crossVectors(_fcFwd, camera.up).normalize();
+  const fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const spd = freeCam.speed * (fast ? 3 : 1) * dt;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) freeCam.pos.addScaledVector(_fcFwd, spd);
+  if (keys.has('KeyS') || keys.has('ArrowDown')) freeCam.pos.addScaledVector(_fcFwd, -spd);
+  if (keys.has('KeyD') || keys.has('ArrowRight')) freeCam.pos.addScaledVector(_fcRight, spd);
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) freeCam.pos.addScaledVector(_fcRight, -spd);
+  if (keys.has('Space')) freeCam.pos.y += spd;
+  if (keys.has('ControlLeft') || keys.has('ControlRight')) freeCam.pos.y -= spd;
+}
 function updateCamera() {
   player.position.copy(feet);
   player.rotation.y = heading;
   const t = time.value;
   player.position.y += floatWeight * (Math.sin(t * 1.6) * 0.05 + Math.sin(t * 2.7 + 0.5) * 0.025);
+
+  if (freeCam) {
+    camera.position.copy(freeCam.pos);
+    camera.rotation.set(-freeCam.pitch, freeCam.yaw, 0);
+    if (camera.fov !== freeCam.fov) { camera.fov = freeCam.fov; camera.updateProjectionMatrix(); }
+    sky.position.copy(camera.position);
+    followShadow(feet);
+    return;
+  }
 
   if (!view.thirdPerson) {
     // 一人称：ふわおの目から（ロボは隠す）
@@ -7142,7 +7208,8 @@ function tick(dt, active) {
   if (finale && active && finale.phase !== 'ending') { updateFinale(dt); releaseAll(); }
   if (storyStage >= 3 && !townCollapsed) preloadCollapsed().catch(() => {});   // 崩壊した町を裏で読んでおく
   if (bossIntro && active) { updateBossIntro(dt); releaseAll(); }
-  if (active && !talk.active && !knockout && !bossIntro && !collapse && !finale) { updatePlayer(dt); collideBoss(dt); }
+  if (freeCam && active) updateFreeCamFly(dt);
+  else if (active && !talk.active && !knockout && !bossIntro && !collapse && !finale && !freeCam) { updatePlayer(dt); collideBoss(dt); }
   else moveSpeed = 0;
   collidePeople(active);
   updateAnimation(dt);
