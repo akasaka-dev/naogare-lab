@@ -178,6 +178,10 @@
   /* 自由カメラでしばらく操作していないとき：スクリーンショット用に、ステータスや残りのボタンも全部隠す（操作すればすぐ戻る） */
   body.freecam-idle #touchUI, body.freecam-idle #meters, body.freecam-idle #hud,
   body.freecam-idle #sound, body.freecam-idle #crosshair, body.freecam-idle #talkHint { display: none !important; }
+  /* ?debug 専用：H キーで切り替える「ムービーモード」。録画中はドラッグし続けても（freecam-idle と違い）UIを隠したままにする */
+  body.movie #touchUI, body.movie #meters, body.movie #hud,
+  body.movie #sound, body.movie #crosshair, body.movie #talkHint, body.movie #toast { display: none !important; }
+  body.movie, body.movie canvas { cursor: none !important; }
   #overlay .touch-help { display: none; margin-top: 10px; font-size: 14px; line-height: 1.7; }
   body.touch #overlay table { display: none; }
   body.touch #overlay .touch-help { display: block; }

@@ -1110,6 +1110,8 @@ if (new URLSearchParams(location.search).has('debug')) {
     // スクリーンショット撮影用の自由カメラ（プレイヤー追従を切って、好きな位置・向きに固定する）。
     // ゲーム中に G キーでも同じオン・オフができ、オンの間はドラッグ／ポインターロックでの見回しと
     // WASD＋Space／Ctrl での移動がそのままこのカメラに効く（ホイールで速さを調整）。
+    // CM・紹介動画の録画用。__fuwao.movie.toggle() か H キーで、UIとカーソルを隠した状態にする（自由カメラも一緒にオン）
+    movie: { get on() { return movieMode; }, toggle: toggleMovieMode },
     // 例: __fuwao.freeCam.start(20, 90, -40); __fuwao.freeCam.lookAt(0, 0, 12); __fuwao.render();
     //     __fuwao.freeCam.fov = 50;  __fuwao.freeCam.stop();  で元のカメラに戻す
     freeCam: {
@@ -6386,6 +6388,8 @@ const DEBUG_STARTS = [
   { label: 'ステージ3：町長と話すと崩壊（復興100%）', stage: 3, boss: 2, items: ['solidifier', 'choco'] },
   { label: 'ステージ4：崩壊後（工場長からパン種の前）', stage: 4, boss: 2, items: ['solidifier', 'choco'], roaming: true },
   { label: 'ステージ4：パン種あり（町長の警告と最後の演出の前）', stage: 4, boss: 2, items: ['solidifier', 'choco', 'yeast'], roaming: true },
+  // 【撮影用】CM・紹介動画の録画用。廃墟のまま（ヨゴレが残った手つかずの状態）で、オープニングの会話を省いてすぐ町へ出す
+  { label: '【撮影用】ステージ1：廃墟の町（オープニング省略）', stage: 1, ruined: true },
 ];
 function debugSave(p) {
   const fuelMaxOf = fuelMaxFor(p.items || []);
@@ -6394,9 +6398,10 @@ function debugSave(p) {
     v: SAVE_VERSION, at: Date.now(), stage: p.stage, boss: p.boss,
     bossAppeared: !!p.roaming, bossGone: false, bossPos: p.roaming ? [+pos.x.toFixed(2), +pos.z.toFixed(2)] : null,
     items: p.items || [], mayorWarned: false, fuelMax: fuelMaxOf, fuel: fuelMaxOf, body: 1, hour: 10,
-    // 町はすべて元に戻した状態（ヨゴレは全部倒し、町人はみんなパンを食べた）
-    areas: areaGauge.map((g) => ({ called: true, done: true, gone: g.spots.map(() => 1) })),
-    residents: Object.fromEntries(residents.map((r) => [r.id, { fed: true, hungry: false, once: [] }])),
+    // 町はすべて元に戻した状態（ヨゴレは全部倒し、町人はみんなパンを食べた）。p.ruined のときは何もせず、廃墟のまま（通常の
+    // 新規開始と同じ、まだ誰も呼んでいない状態）にしておく
+    areas: p.ruined ? [] : areaGauge.map((g) => ({ called: true, done: true, gone: g.spots.map(() => 1) })),
+    residents: p.ruined ? {} : Object.fromEntries(residents.map((r) => [r.id, { fed: true, hungry: false, once: [] }])),
   };
 }
 function setupDebugStart() {
@@ -6568,6 +6573,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
   // ?debug 専用：G で自由カメラのオン・オフ（ドラッグで見回し、WASD＋Space／Ctrlで移動）
   if (e.code === 'KeyG' && !e.repeat && new URLSearchParams(location.search).has('debug')) toggleFreeCam();
+  // ?debug 専用：H でムービーモードのオン・オフ（CM・紹介動画の録画用。UIとマウスカーソルを隠す）
+  if (e.code === 'KeyH' && !e.repeat && new URLSearchParams(location.search).has('debug')) toggleMovieMode();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -7123,6 +7130,14 @@ const _lookDir = new THREE.Vector3();
 // ?debug 専用の自由カメラ（スクリーンショット撮影用）。有効な間はプレイヤー追従をやめて、ここの値をそのままカメラに使う
 // G キーでオン・オフ（ドラッグ／ポインターロックでの見回しは lookBy() 側で、WASD＋Space／Ctrl での移動は updateFreeCamFly() で振り替える）
 let freeCam = null;
+// ?debug 専用：H キーで切り替える「ムービーモード」（CM・紹介動画の録画用）。
+// freecam-idle と違い、ドラッグで見回し続けていても UI を隠したままにする。オンにすると自由カメラも一緒に有効にする
+let movieMode = false;
+function toggleMovieMode() {
+  movieMode = !movieMode;
+  document.body.classList.toggle('movie', movieMode);
+  if (movieMode && !freeCam) toggleFreeCam();
+}
 const FREECAM_SPEED_START = 10;   // m/秒（ホイールで 2〜100 の範囲に調整できる）
 const _fcFwd = new THREE.Vector3();
 const _fcRight = new THREE.Vector3();
