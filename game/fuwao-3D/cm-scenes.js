@@ -3,7 +3,7 @@
 // 音・文字は入れない（録画して編集側で付ける）。?debug のような操作UIも出さない。
 //
 // 操作（録り直しの都合用。画面には出さない）：
-//   1〜7 … その番号のシーンへ飛ぶ　Space … 一時停止/再開　R … 今のシーンの頭から
+//   1〜7 … その番号のシーンへ飛ぶ　Space … 一時停止/再開　R … 今のシーンの頭から　H … 操作メニューを隠す/出す（録画用）
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -184,6 +184,10 @@ const shot2EndManual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 2.3238, R:
 // 暫定値（要・ユーザー手動調整）：通りの高さに合わせて低めに置き直した
 const shot3Manual = makeOrbitManual({ cx: 8.5, cy: 3.8, cz: 6, ang: -1.0679, R: 7, H: 1.8, inited: true });
 const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R: 5, H: 1, inited: true });
+// シーン#4（アラシ出現）：カメラは本編と同じ自動演出（3カット切り替え）のままで、
+// cx,cy,cz/H は自動カメラ位置への追加オフセット、ang は注視点を軸にした追加の回り込み、
+// R は注視点からの距離の伸び縮み、lookDrop は注視点の高さ調整として効く（全カット共通）
+const shot4Manual = makeOrbitManual({ R: 0, inited: true });
 // シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
 // 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
 const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 11, H: 3, lookDrop: -0.8, inited: true });
@@ -197,6 +201,7 @@ window.__cmShot2 = shot2Manual;
 window.__cmShot2b = shot2EndManual;
 window.__cmShot3 = shot3Manual;
 window.__cmShot3b = shot3EndManual;
+window.__cmShot4 = shot4Manual;
 window.__cmShotJet = shotJetManual;
 window.__cmShot5 = shot5Manual;
 window.__cmShot5b = shot5EndManual;
@@ -610,12 +615,25 @@ function buildShots(a) {
         const curLook = home.clone().setY(home.y + FALL_H * 0.6);
         let curFov = 58;
         const camShake = new THREE.Vector3();
+        const _shotPos = new THREE.Vector3(), _shotDir = new THREE.Vector3();
         return {
-          camera: () => ({
-            pos: [curPos.x + camShake.x, curPos.y + camShake.y, curPos.z + camShake.z],
-            look: [curLook.x, curLook.y, curLook.z],
-            fov: curFov,
-          }),
+          camera: () => {
+            const m = shot4Manual;
+            _shotPos.copy(curPos).add(camShake);
+            _shotDir.copy(_shotPos).sub(curLook);
+            const dist = Math.max(0.1, _shotDir.length() + m.R);
+            _shotDir.normalize();
+            const cosA = Math.cos(m.ang), sinA = Math.sin(m.ang);
+            const rx = _shotDir.x * cosA - _shotDir.z * sinA;
+            const rz = _shotDir.x * sinA + _shotDir.z * cosA;
+            const pos = curLook.clone().addScaledVector(new THREE.Vector3(rx, _shotDir.y, rz), dist);
+            pos.x += m.cx; pos.y += m.H + m.cy; pos.z += m.cz;
+            return {
+              pos: [pos.x, pos.y, pos.z],
+              look: [curLook.x, curLook.y - m.lookDrop, curLook.z],
+              fov: curFov,
+            };
+          },
           update(dt) {
             a.bossMixer.update(dt);
             t += dt;
@@ -774,7 +792,7 @@ function buildShots(a) {
 // ---- 再生 ----
 function startPlayback(a) {
   const SHOTS = buildShots(a);
-  let index = 0, t = 0, paused = false, cur = null;
+  let index = 0, t = 0, paused = false, cur = null, uiHidden = false;
   const panel = document.createElement('div');
   panel.style.cssText = 'position:fixed;left:8px;bottom:8px;color:#fff;background:rgba(0,0,0,.55);'
     + 'font:12px/1.5 monospace;padding:8px 10px;white-space:pre;display:none;z-index:10;';
@@ -791,7 +809,7 @@ function startPlayback(a) {
       + `(Shiftで細かく調整／Pでコンソールに値を出力)`;
   }
   const simpleManuals = {
-    1: shot2Manual, 2: shot3Manual, 4: shotJetManual, 5: shot5Manual, 6: shot6Manual,
+    1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shotJetManual, 5: shot5Manual, 6: shot6Manual,
   };
   // #2,#3,#6（始点→終点のドリー）は2つの状態を持つので、Tabでどちらを編集中か切替
   const dualManuals = {
@@ -824,10 +842,15 @@ function startPlayback(a) {
     cur = SHOTS[index].setup();
     camera.fov = SHOTS[index].fov;
     camera.updateProjectionMatrix();
+    updatePanelVisibility();
+    updateDebugBar();
+  }
+  // 録画時は H キーで操作メニュー（上のボタン列・手動調整パネル）をまとめて隠せる
+  function updatePanelVisibility() {
+    if (uiHidden) { panel.style.display = 'none'; return; }
     if (index === 0) { panel.style.display = 'block'; panel.textContent = shot1PanelText(); }
     else if (simpleManuals[index]) { panel.style.display = 'block'; panel.textContent = simplePanelText(index); }
     else panel.style.display = 'none';
-    updateDebugBar();
   }
 
   // デバッグ用：シーンスキップ操作（スマホなどキーボードが無い端末向けのタッチボタン）
@@ -857,12 +880,14 @@ function startPlayback(a) {
   function updateDebugBar() {
     label.textContent = `${index + 1}/${SHOTS.length} ${SHOTS[index].name}`;
     playBtn.textContent = paused ? '▶' : '⏸';
+    bar.style.display = uiHidden ? 'none' : 'flex';
   }
   enter(0);
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { paused = !paused; e.preventDefault(); updateDebugBar(); }
     else if (e.code === 'KeyR') t = 0;
+    else if (e.code === 'KeyH') { uiHidden = !uiHidden; updateDebugBar(); updatePanelVisibility(); }
     else if (/^Digit[1-7]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
     if (index === 0) {
       const m = shot1Manual;
