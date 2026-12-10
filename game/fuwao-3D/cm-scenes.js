@@ -397,6 +397,17 @@ async function main() {
     bossActions, grandpa, girl, grandma, bread, windmill,
     jetAction, jetFxAction, jetFxMeshes,
   };
+
+  // 各シーン初登場時にシェーダーが初めてコンパイルされて一瞬ガタつくのを防ぐため、
+  // 実際に表示する前に一度すべて見える状態にしてコンパイルしておく（この時点ではまだ描画・表示されない）
+  const hiddenGroups = [model, workshop, soloFuwao, bossRoot, bread, grandpa.root, girl.root, grandma.root];
+  const prevVisible = hiddenGroups.map((o) => o.visible);
+  for (const o of hiddenGroups) o.visible = true;
+  for (const o of jetFxMeshes) o.visible = true;
+  renderer.compile(scene, camera);
+  hiddenGroups.forEach((o, i) => { o.visible = prevVisible[i]; });
+  for (const o of jetFxMeshes) o.visible = false;
+
   window.__cm = actors;
   window.__cmView = { camera, renderer, style };
   startPlayback(actors);
