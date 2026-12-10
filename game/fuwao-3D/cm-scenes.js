@@ -573,9 +573,11 @@ function buildShots(a) {
           },
           update(dt) {
             a.mechaMixer.update(dt);
+            // 到着後も脚を止めず足踏みを続ける（カメラはこの後も20秒間ドリーし続けるため、
+            // 歩きを止めて静止ポーズのままにすると不自然に固まって見える）
             if (!arrived) {
               x -= WALK_SPEED_CM * dt;
-              if (x <= xEnd) { x = xEnd; arrived = true; a.walkAction.paused = true; }
+              if (x <= xEnd) { x = xEnd; arrived = true; }
             }
             a.model.position.x = x;
             a.model.position.y = groundY(roadW, x, roadZ, a.model.position.y);
