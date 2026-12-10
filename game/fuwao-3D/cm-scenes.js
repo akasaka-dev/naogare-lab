@@ -1,9 +1,9 @@
 // ---- CM用シーン集：ゲームのモデル・ライティング・トゥーン表現をそのまま使い、
-// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#8 を順番に流すだけの専用ページ。
+// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#7 を順番に流すだけの専用ページ。
 // 音・文字は入れない（録画して編集側で付ける）。?debug のような操作UIも出さない。
 //
 // 操作（録り直しの都合用。画面には出さない）：
-//   1〜6 … その番号のシーンへ飛ぶ　Space … 一時停止/再開　R … 今のシーンの頭から
+//   1〜7 … その番号のシーンへ飛ぶ　Space … 一時停止/再開　R … 今のシーンの頭から
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -399,7 +399,7 @@ async function main() {
   startPlayback(actors);
 }
 
-// ---- 絵コンテ #1〜#8 ----
+// ---- 絵コンテ #1〜#7 ----
 function buildShots(a) {
   const hideAll = () => {
     daytime.set(17.5);   // 既定は夕焼け（#3だけ朝の光に上書きする）
@@ -644,35 +644,6 @@ function buildShots(a) {
         };
       },
     },
-    // #8 「たすけあいヒーロー ふわお 3D」：メカと町のみんなが並ぶ、広い引きの絵（文字は入れない）
-    {
-      name: '#8 タイトル用の引き絵', duration: 20, fov: 50,
-      setup() {
-        hideAll();
-        a.model.visible = true;
-        const gy = groundY(a.town, 10, 9, 0);
-        a.model.position.set(10, gy, 9);
-        a.model.rotation.y = Math.PI * 0.6;
-        a.walkAction.stop();
-        a.fireAction.stop();
-        a.grandpa.root.visible = true;
-        a.girl.root.visible = true;
-        a.grandma.root.visible = true;
-        a.grandpa.setHappy(true); a.girl.setHappy(true); a.grandma.setHappy(true);
-        followShadow(a.model.position);
-        const center = [10, gy + 1.4, 9];
-        const a0 = Math.PI * 0.2, a1 = Math.PI * 0.75, R = 11, H = gy + 6;
-        return {
-          camera: (t) => {
-            const e = ease(t), ang = lerp(a0, a1, e);
-            return {
-              pos: [center[0] + R * Math.cos(ang), H, center[2] + R * Math.sin(ang)],
-              look: center, fov: 50,
-            };
-          },
-        };
-      },
-    },
   ];
 }
 
@@ -768,7 +739,7 @@ function startPlayback(a) {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { paused = !paused; e.preventDefault(); updateDebugBar(); }
     else if (e.code === 'KeyR') t = 0;
-    else if (/^Digit[1-8]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
+    else if (/^Digit[1-7]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
     if (index === 0) {
       const m = shot1Manual;
       const big = e.shiftKey ? 0.05 : 0.5;
