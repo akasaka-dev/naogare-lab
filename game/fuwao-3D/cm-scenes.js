@@ -969,7 +969,14 @@ function startPlayback(a) {
       else if (e.code === 'BracketRight') m.lookDrop += 0.1;
       else if (e.code === 'KeyP') console.log(JSON.stringify(m, null, 2));
       else used = false;
-      if (used) { e.preventDefault(); panel.textContent = shot1PanelText(); }
+      if (used) {
+        e.preventDefault();
+        // 調整中にシーンの持ち時間が経過して自動的に次シーンへ進んでしまうと、
+        // 操作している最中に別シーンのパラメータを触っているように見えてしまうため、
+        // 手動調整のキーを押したら自動再生を止める
+        if (!paused) { paused = true; updateDebugBar(); }
+        panel.textContent = shot1PanelText();
+      }
     }
     if (dualManuals[index] && e.code === 'Tab') {
       e.preventDefault();
@@ -999,7 +1006,11 @@ function startPlayback(a) {
       else if (e.code === 'BracketRight') m.lookDrop += 0.1;
       else if (e.code === 'KeyP') console.log(JSON.stringify(m, null, 2));
       else used = false;
-      if (used) { e.preventDefault(); panel.textContent = simplePanelText(index); }
+      if (used) {
+        e.preventDefault();
+        if (!paused) { paused = true; updateDebugBar(); }
+        panel.textContent = simplePanelText(index);
+      }
     }
   });
   let freeCam = null;   // デバッグ用：カメラを直接指定して固定する（null に戻すと通常のシーン演出に戻る）
@@ -1032,16 +1043,19 @@ function startPlayback(a) {
       camera.lookAt(freeCam.look[0], freeCam.look[1], freeCam.look[2]);
     } else {
       const u = Math.min(1, t / SHOTS[index].duration);
-      const cam = cur.camera(u);
-      camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
-      if (cam.fov !== camera.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
-      camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
+      // update()を先に実行してから camera() を読む（逆だとカメラは常に1フレーム前の
+      // モデル位置を基準にしてしまい、#5のように毎フレーム移動するシーンを追いかける
+      // チェイスカムだと、被写体だけ1コマ先にずれて見える＝ガタつきの原因になる）
       if (!paused) {
         cur.update?.(dt, u);
         waterUniforms.uTime.value += dt;
         time.value += dt;
         a.windmill.rotation.z += WINDMILL_SPEED * dt;
       }
+      const cam = cur.camera(u);
+      camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+      if (cam.fov !== camera.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+      camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
     }
     style.render();
   }
