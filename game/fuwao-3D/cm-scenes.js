@@ -447,7 +447,8 @@ function buildShots(a) {
   return [
     // #1 「ひとりで、戦い続けてきた。小さなヒーローがいた。」：山の木の上に乗ったふわお。
     // 位置・カメラの基本アングルはユーザーが手動調整して確定済み（shot1Manual）。
-    // カメラは ang=2.650→3.700 へゆっくり回り込むだけのシンプルなパン
+    // カメラは m.ang を起点に、そこから+1.05radへゆっくり回り込むだけのシンプルなパン
+    // （以前は起点を2.650に固定していたため、手動調整のang(←,→)が画面に反映されないバグがあった）
     {
       name: '#1 木の上から町を見下ろす', duration: 20, fov: 42,
       setup() {
@@ -459,11 +460,11 @@ function buildShots(a) {
         a.soloFuwao.position.set(m.fx, m.fy, m.fz);
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
-        const angFrom = 2.650, angTo = 3.700;
+        const SWEEP = 3.700 - 2.650;
         return {
-          camera: (t) => {
+          camera: (u) => {
             const p = a.soloFuwao.position;
-            const ang = lerp(angFrom, angTo, ease(t));
+            const ang = m.ang + lerp(0, SWEEP, ease(u));
             return {
               pos: [p.x + m.R * Math.sin(ang), p.y + m.H, p.z + m.R * Math.cos(ang)],
               look: [p.x, p.y - m.lookDrop, p.z],
