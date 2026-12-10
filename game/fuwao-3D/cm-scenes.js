@@ -398,15 +398,24 @@ async function main() {
     jetAction, jetFxAction, jetFxMeshes,
   };
 
-  // 各シーン初登場時にシェーダーが初めてコンパイルされて一瞬ガタつくのを防ぐため、
-  // 実際に表示する前に一度すべて見える状態にしてコンパイルしておく（この時点ではまだ描画・表示されない）
-  const hiddenGroups = [model, workshop, soloFuwao, bossRoot, bread, grandpa.root, girl.root, grandma.root];
-  const prevVisible = hiddenGroups.map((o) => o.visible);
-  for (const o of hiddenGroups) o.visible = true;
-  for (const o of jetFxMeshes) o.visible = true;
-  renderer.compile(scene, camera);
-  hiddenGroups.forEach((o, i) => { o.visible = prevVisible[i]; });
-  for (const o of jetFxMeshes) o.visible = false;
+  // シーンを切り替えて初めて使う値・マテリアル（朝夕以外の daytime.set や、#2以降のFOVなど）は、
+  // 最初にそれを使うシーン切り替えの瞬間にまとめて準備が走り、一瞬ガタつく（#5の冒頭が
+  // ガタつくのはこれが原因で、実際には「シーンを切り替えて初めて」起きる現象なので、
+  // 他のシーンを経由せずいきなり#5から見ると、そのガタつきが#5の冒頭に出てしまう）。
+  // そのため本番と同じ手順ですべてのシーンを一度ずつ無音で流し、表示前にあらかじめ準備しておく
+  const culledMeshes = [];
+  scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { culledMeshes.push(o); o.frustumCulled = false; } });
+  for (const shot of buildShots(actors)) {
+    const cur = shot.setup();
+    camera.fov = shot.fov;
+    camera.updateProjectionMatrix();
+    const cam = cur.camera(0);
+    camera.position.set(...cam.pos);
+    camera.lookAt(...cam.look);
+    cur.update?.(0.016, 0);
+    style.render();
+  }
+  for (const o of culledMeshes) o.frustumCulled = true;
 
   window.__cm = actors;
   window.__cmView = { camera, renderer, style };
