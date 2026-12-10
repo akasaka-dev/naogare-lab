@@ -184,7 +184,6 @@ const shot2EndManual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 2.3238, R:
 // 暫定値（要・ユーザー手動調整）：通りの高さに合わせて低めに置き直した
 const shot3Manual = makeOrbitManual({ cx: 8.5, cy: 3.8, cz: 6, ang: -1.0679, R: 7, H: 1.8, inited: true });
 const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R: 5, H: 1, inited: true });
-const shot4Manual = makeOrbitManual();
 // シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
 // 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
 const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 11, H: 3, lookDrop: -0.8, inited: true });
@@ -198,7 +197,6 @@ window.__cmShot2 = shot2Manual;
 window.__cmShot2b = shot2EndManual;
 window.__cmShot3 = shot3Manual;
 window.__cmShot3b = shot3EndManual;
-window.__cmShot4 = shot4Manual;
 window.__cmShotJet = shotJetManual;
 window.__cmShot5 = shot5Manual;
 window.__cmShot5b = shot5EndManual;
@@ -546,22 +544,148 @@ function buildShots(a) {
         };
       },
     },
-    // #4 「立ちはだかる、巨大ボス、アラシ。」：見上げるような低い位置からの対面
+    // #4 「立ちはだかる、巨大ボス、アラシ。」：本編の出現演出をそのまま再現
+    // （空から落ちる→地面にめりこみ土煙と画面ゆれ→浮かび上がる→爪をたたきつけて威嚇。カメラも本編と同じ3カットの切り替え）
     {
-      name: '#4 巨大ボス、アラシ', duration: 20, fov: 48,
+      name: '#4 巨大ボス、アラシ', duration: 11, fov: 58,
       setup() {
         hideAll();
         a.bossRoot.visible = true;
+        followShadow(a.bossRoot.position);
+        const BODY_Y = 14, SINK = 8;   // 本編の BOSSES[0]（GB_Root）と同じ値
+        const FALL_FROM = 1.0, LAND = 2.7, FALL_H = 170, RISE = [5.2, 7.6], SLAM = 7.7, END = 10.4;
+        const home = a.bossRoot.position.clone();
+        const yaw = a.bossRoot.rotation.y;
+        const out = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));   // 町から外へ向く向き
+        const side = new THREE.Vector3(-out.z, 0, out.x);
+        const _il = new THREE.Vector3(), _target = new THREE.Vector3();
+        // 本編と同じ、体が木や建物に隠れない位置をさがすカメラ配置（町の側・低い位置から見上げる）
+        const findCam = (back, s0, up, bodyY) => {
+          const tries = [];
+          for (const dh of [0, 3, 7]) for (const db of [0, -6, 8]) for (const ds of [0, 7, -7, 14, -14, 21, -21]) tries.push([ds, db, dh]);
+          let first = null;
+          for (const [ds, db, dh] of tries) {
+            const p = home.clone().addScaledVector(out, -(back + db)).addScaledVector(side, s0 + ds);
+            p.y = Math.max(groundY(a.town, p.x, p.z, home.y), home.y) + up + dh;
+            first ||= p;
+            const blocked = [[0, 0], [-9, 0], [9, 0], [0, 9], [-6, -4], [6, -4]].some(([sx, sy]) => {
+              _target.set(home.x, home.y + bodyY + sy, home.z).addScaledVector(side, sx);
+              const dir = _target.clone().sub(p);
+              const len = dir.length();
+              raycaster.set(p, dir.normalize());
+              raycaster.far = Math.max(0.01, len - 3);
+              const hit = raycaster.intersectObject(a.town, true)[0];
+              raycaster.far = 800;
+              return !!hit;
+            });
+            if (!blocked) return p;
+          }
+          return first;
+        };
+        const camA = findCam(48, 22, 2.5, BODY_Y);
+        const camB = findCam(38, -12, 1.2, BODY_Y - SINK);
+        const camC = findCam(34, 3, 1.5, BODY_Y);
+        const mkDustRing = (color, size) => {
+          const mesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 1, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.copy(home).setY(home.y + 0.6);
+          mesh.userData.size = size;
+          mesh.visible = false;
+          scene.add(mesh);
+          return mesh;
+        };
+        const mkDustCloud = () => {
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xcdb89a, transparent: true, opacity: 0.7, depthWrite: false }));
+          mesh.position.copy(home);
+          mesh.visible = false;
+          scene.add(mesh);
+          return mesh;
+        };
         const p = a.bossRoot.position;
-        followShadow(p);
-        if (!shot4Manual.inited) {
-          shot4Manual.inited = true;
-          shot4Manual.cx = p.x; shot4Manual.cy = p.y + 9; shot4Manual.cz = p.z;
-          shot4Manual.ang = -1.8925; shot4Manual.R = 9.487; shot4Manual.H = -7.8;
-        }
+        a.bossActions.idle?.stop();
+        let t = 0, landed = false, slammed = false, quake = 0;
+        const dust = [];
+        const cutB = { done: false }, cutC = { done: false };
+        const curPos = camA.clone();
+        const curLook = home.clone().setY(home.y + FALL_H * 0.6);
+        let curFov = 58;
+        const camShake = new THREE.Vector3();
         return {
-          camera: () => orbitCam(shot4Manual, 48),
-          update(dt) { a.bossMixer.update(dt); },
+          camera: () => ({
+            pos: [curPos.x + camShake.x, curPos.y + camShake.y, curPos.z + camShake.z],
+            look: [curLook.x, curLook.y, curLook.z],
+            fov: curFov,
+          }),
+          update(dt) {
+            a.bossMixer.update(dt);
+            t += dt;
+            quake *= Math.exp(-2.5 * dt);
+            if (!landed) {
+              const u = THREE.MathUtils.clamp((t - FALL_FROM) / (LAND - FALL_FROM), 0, 1);
+              p.y = home.y + FALL_H - (FALL_H + SINK) * u * u;
+              a.bossRoot.scale.set(1 - 0.08 * u, 1 + 0.12 * u, 1 - 0.08 * u);
+              if (t >= LAND) {
+                landed = true;
+                p.y = home.y - SINK;
+                quake = 2.2;
+                dust.push({ mesh: mkDustRing(0xd9c6a5, 55), tt: 0, life: 1.6 });
+                dust.push({ mesh: mkDustRing(0xb9a284, 34), tt: -0.15, life: 1.4 });
+                dust.push({ mesh: mkDustCloud(), tt: 0, life: 2.4, cloud: true });
+              }
+            } else {
+              const s2 = t - LAND;
+              const w = Math.exp(-2.2 * s2) * Math.cos(s2 * 9);
+              a.bossRoot.scale.set(1 + 0.22 * w, 1 - 0.3 * w, 1 + 0.22 * w);
+              const r = THREE.MathUtils.smootherstep(t, RISE[0], RISE[1]);
+              const bob = Math.sin(Math.max(0, t - RISE[0]) * 3) * 0.4 * r * (1 - THREE.MathUtils.smoothstep(t, RISE[1], RISE[1] + 1));
+              p.y = home.y - SINK * (1 - r) + bob;
+              a.bossRoot.rotation.z = Math.sin(t * 1.7) * 0.2 * r * (1 - r);
+            }
+            if (!slammed && t >= SLAM) {
+              slammed = true;
+              a.bossActions.attack_slam?.reset().play();
+            }
+            if (slammed && (a.bossActions.attack_slam?.time ?? 0) >= 0.9 && quake < 1.2) quake = 1.2;
+            for (const d of dust) {
+              d.tt += dt;
+              const u = THREE.MathUtils.clamp(d.tt / d.life, 0, 1);
+              if (d.cloud) {
+                const k = 1 - Math.pow(1 - u, 3);
+                d.mesh.scale.set(6 + 30 * k, 3 + 14 * k, 6 + 30 * k);
+                d.mesh.material.opacity = 0.7 * (1 - u);
+              } else {
+                const k = 1 - Math.pow(1 - u, 2);
+                d.mesh.scale.setScalar(Math.max(0.01, d.mesh.userData.size * k));
+                d.mesh.material.opacity = 0.85 * (1 - u);
+              }
+              d.mesh.visible = d.tt > 0 && u < 1;
+            }
+            // カメラ：落ちてくる間は見上げ→着地後は寄る→威嚇でさらに寄る、の3カット（本編と同じ）
+            _il.copy(p).setY(p.y + BODY_Y);
+            if (t < LAND + 0.9) {
+              curPos.copy(camA);
+              if (t > FALL_FROM - 0.2) curLook.lerp(_il, 1 - Math.exp(-6 * dt));
+              curFov = t < LAND ? 58 : 58 + 10 * Math.exp(-4 * (t - LAND));
+            } else if (t < SLAM - 0.2) {
+              const u = THREE.MathUtils.smoothstep(t, LAND + 0.9, SLAM - 0.2);
+              curPos.copy(camB).lerp(home, 0.22 * u);
+              if (!cutB.done) { cutB.done = true; curLook.copy(_il); }
+              curLook.lerp(_il, 1 - Math.exp(-4 * dt));
+              curFov = 48 + 8 * u;
+            } else {
+              const u = THREE.MathUtils.smoothstep(t, SLAM - 0.2, END);
+              curPos.copy(camC).lerp(home, 0.12 * u);
+              if (!cutC.done) { cutC.done = true; curLook.copy(_il); }
+              curLook.lerp(_il, 1 - Math.exp(-4 * dt));
+              curFov = 62;
+            }
+            const s = t * 7;
+            camShake.set(
+              quake > 0.01 ? Math.sin(s * 1.3) * 0.35 * quake : 0,
+              quake > 0.01 ? Math.sin(s * 1.9 + 2) * 0.35 * quake : 0,
+              quake > 0.01 ? Math.sin(s * 1.1 + 4) * 0.35 * quake * 0.6 : 0,
+            );
+          },
         };
       },
     },
@@ -667,7 +791,7 @@ function startPlayback(a) {
       + `(Shiftで細かく調整／Pでコンソールに値を出力)`;
   }
   const simpleManuals = {
-    1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shotJetManual, 5: shot5Manual, 6: shot6Manual,
+    1: shot2Manual, 2: shot3Manual, 4: shotJetManual, 5: shot5Manual, 6: shot6Manual,
   };
   // #2,#3,#6（始点→終点のドリー）は2つの状態を持つので、Tabでどちらを編集中か切替
   const dualManuals = {
