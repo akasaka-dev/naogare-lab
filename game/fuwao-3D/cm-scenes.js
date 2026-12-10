@@ -555,6 +555,11 @@ function buildShots(a) {
         a.model.rotation.y = -Math.PI / 2;   // -X向き＝歩く方向
         a.fireAction.stop();   // シーン2の発射ポーズが残ったままだと歩きと混ざって姿勢が崩れる
         a.walkAction.reset().play();
+        // 本編と同じ歩行速度・歩数（WALK_SPEED/WALK_ANIM_RATE）で歩かせる。
+        // 以前は20秒かけて7mしか進まない超スロー移動になっていて足が滑って見えた
+        const WALK_SPEED_CM = 2.2, WALK_ANIM_RATE_CM = 1.75;
+        a.walkAction.timeScale = WALK_ANIM_RATE_CM;
+        let x = xStart, arrived = false;
         followShadow(a.model.position);
         return {
           camera: (u) => {
@@ -562,9 +567,12 @@ function buildShots(a) {
             const e = ease(u);
             return { pos: lerp3(camA.pos, camB.pos, e), look: lerp3(camA.look, camB.look, e), fov: 55 };
           },
-          update(dt, u) {
+          update(dt) {
             a.mechaMixer.update(dt);
-            const x = lerp(xStart, xEnd, ease(u));
+            if (!arrived) {
+              x -= WALK_SPEED_CM * dt;
+              if (x <= xEnd) { x = xEnd; arrived = true; a.walkAction.paused = true; }
+            }
             a.model.position.x = x;
             a.model.position.y = groundY(roadW, x, roadZ, a.model.position.y);
           },
