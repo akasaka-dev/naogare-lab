@@ -438,6 +438,10 @@ function buildShots(a) {
     for (const o of a.jetFxMeshes) o.visible = false;
     a.jetAction.stop();
     a.jetFxAction.stop();
+    // #5(ジェット)では歩きからジェットへ少しずつウェイトを移すため、#5を見た後だと
+    // walkActionの重みが下がったまま残り、次に#3などへ来たときに歩かない（ことがある）
+    // 原因になっていた。シーンが変わるたびに必ずフルの重みへ戻しておく
+    a.walkAction.setEffectiveWeight(1);
   };
 
   return [
