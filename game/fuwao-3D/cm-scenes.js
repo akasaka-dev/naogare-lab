@@ -13,6 +13,10 @@ import { createDaytime, skyUniforms } from './daytime.js';
 
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 const ANIM_FPS = 24;
+// ゲーム内のジェット飛行の物理定数（main.js と同じ値。#5の飛び方をゲームに合わせるため）
+const JET_SPEED = 16, JET_ACCEL = 2.5, JET_SINK = 0.6;
+const JET_RISE_DELAY = 0.8, JET_RISE_TIME = 2.5, JET_RISE_MAX = 3.5, JET_TILT = 0.3;
+const JET_CLIMB_FROM = 5, JET_CLIMB_TIME = 1.5, JET_CLIMB_MAX = 4, JET_CLIMB_TILT = 0.15;
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -183,7 +187,7 @@ const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R
 const shot4Manual = makeOrbitManual();
 // シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
 // 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
-const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 9, H: 2, lookDrop: -0.8, inited: true });
+const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 11, H: 3, lookDrop: -0.8, inited: true });
 // 以下、変数名は旧シーン番号のまま（#5→#6,#6→#7,#7→#8 に表示上繰り下がる）
 // シーン#5：始点→終点のドリー（ユーザー確定値。#2,#3と同じ構造）
 const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });
@@ -573,11 +577,14 @@ function buildShots(a) {
         for (const o of a.jetFxMeshes) o.visible = true;
         a.jetAction.reset().play();
         a.jetFxAction.reset().play();
-        const flyStart = new THREE.Vector3(14, 6, 10);
-        const flyEnd = new THREE.Vector3(-15, 42, -25);
-        const dir = flyEnd.clone().sub(flyStart).normalize();
-        a.model.position.copy(flyStart);
-        a.model.rotation.set(-0.3, Math.atan2(dir.x, dir.z), 0);
+        // ゲーム内の updatePlayer() のジェット物理をそのまま移植（水平：JET_ACCEL で加速、
+        // 垂直：最初は少し沈み、あおられて徐々に上昇、5秒を過ぎるとさらに上昇。機首もそれに応じて上がる）
+        const heading = -2.45;   // 町の広場からヨゴレの丘（開けた空）へ向かう固定の進行方向
+        // 屋根の間の低空から始めるとカメラ（チェイスカム）が屋根に埋まるため、すでに屋根より高い位置から始める
+        const pos = new THREE.Vector3(18, 20, 10);
+        let jetTime = 0, jetSpeed = 0, velY = 0, tilt = 0;
+        a.model.position.copy(pos);
+        a.model.rotation.set(0, heading, 0);
         followShadow(a.model.position);
         return {
           camera: () => {
@@ -588,9 +595,22 @@ function buildShots(a) {
               fov: 45,
             };
           },
-          update(dt, u) {
+          update(dt) {
             a.mechaMixer.update(dt);
-            a.model.position.lerpVectors(flyStart, flyEnd, ease(u));
+            jetTime += dt;
+            jetSpeed += (JET_SPEED - jetSpeed) * (1 - Math.exp(-JET_ACCEL * dt));
+            const t = THREE.MathUtils.smoothstep(jetTime, JET_RISE_DELAY, JET_RISE_DELAY + JET_RISE_TIME);
+            const lift = t * JET_RISE_MAX * (jetSpeed / JET_SPEED);
+            const climb = THREE.MathUtils.smoothstep(jetTime, JET_CLIMB_FROM, JET_CLIMB_FROM + JET_CLIMB_TIME)
+              * JET_CLIMB_MAX * (jetSpeed / JET_SPEED);
+            const target = lift + climb - JET_SINK * (1 - t);
+            velY += (target - velY) * (1 - Math.exp(-3 * dt));
+            tilt = JET_TILT * lift / JET_RISE_MAX + JET_CLIMB_TILT * climb / JET_CLIMB_MAX;
+            pos.x += Math.sin(heading) * jetSpeed * dt;
+            pos.z += Math.cos(heading) * jetSpeed * dt;
+            pos.y += velY * dt;
+            a.model.position.copy(pos);
+            a.model.rotation.x += (-tilt - a.model.rotation.x) * (1 - Math.exp(-3 * dt));
             followShadow(a.model.position);
           },
         };
