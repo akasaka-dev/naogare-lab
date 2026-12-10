@@ -191,7 +191,7 @@ const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R
 const shot4Manual = makeOrbitManual({ cz: 29.50, ang: 1.050, R: -3.60, H: 1.80, inited: true });
 // シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
 // 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
-const shotJetManual = makeOrbitManual({ ang: 1.038, R: 24.06, H: 5.15, lookDrop: 0, inited: true });
+const shotJetManual = makeOrbitManual({ cz: -2.00, ang: 2.588, R: 7.46, H: 0.95, lookDrop: 0, inited: true });
 // 以下、変数名は旧シーン番号のまま（#5→#6,#6→#7,#7→#8 に表示上繰り下がる）
 // シーン#5：始点→終点のドリー（ユーザー確定値。#2,#3と同じ構造）
 const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });
