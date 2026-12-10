@@ -175,8 +175,11 @@ function orbitCam(m, fov) {
 const shot2Manual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 1.9771, R: 9.058, H: 0.38, inited: true });
 const shot2EndManual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 2.3238, R: 5.235, H: 0.38, inited: true });
 // シーン#3：始点→終点のドリー（ユーザー確定値）
-const shot3Manual = makeOrbitManual({ cx: 18, cy: 6.31, cz: 8, ang: -1.0679, R: 8.88, H: 4.6, inited: true });
-const shot3EndManual = makeOrbitManual({ cx: 17, cy: 8.91, cz: 8, ang: 1.1915, R: 6.158, H: 2, inited: true });
+// 歩く場所を橋の上(x=21→15,z=6.15)から橋を渡った先の通り(x=12→5,z=6)に変更。
+// 旧カメラは橋の周りの開けた空間に合わせた値だったため、この通りの建物の軒先に埋まってしまう。
+// 暫定値（要・ユーザー手動調整）：通りの高さに合わせて低めに置き直した
+const shot3Manual = makeOrbitManual({ cx: 8.5, cy: 3.8, cz: 6, ang: -1.0679, R: 7, H: 1.8, inited: true });
+const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R: 5, H: 1, inited: true });
 const shot4Manual = makeOrbitManual();
 const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });     // #5前半：夜の通り
 const shot5bManual = makeOrbitManual({ cx: -25.50, cy: 12.49, cz: 6.50, ang: 1.088, R: 1.86, H: -0.45, lookDrop: 0, inited: true });   // #5後半：ユーザー確定値
@@ -430,8 +433,9 @@ function buildShots(a) {
         // 発射アニメの実際のマズルフレームに合わせてパンを出す（main.js と同じ判定）
         const muzzleFrame = a.muzzle.userData.spawn_frame || 110;
         const FIRE_AT = (muzzleFrame - 100) / ANIM_FPS;
-        let fired = false, arrived = false, breadVel = null;
-        const BREAD_SPEED = 14, BREAD_LIFT = 0.8, BREAD_GRAVITY = 3;   // main.js と同じ発射の物理
+        let fired = false, arrived = false, happy = false, breadVel = null, eatT = 0;
+        // main.js の発射物理そのままだとCM用のじっくり見せるカットには速すぎるため、ゆっくり山なりに飛ばす
+        const BREAD_SPEED = 5, BREAD_LIFT = 1.4, BREAD_GRAVITY = 2.2;
 
         // メカの真後ろから、発射方向の先にいる女の子を見通すアングル（何をしているか分かりやすい構図）
         const dx = gp.x - mx, dz = gp.z - mz;
@@ -460,6 +464,13 @@ function buildShots(a) {
               if (a.bread.position.distanceTo(new THREE.Vector3(gp.x, gp.y + 1.0, gp.z)) < 1.1) {
                 arrived = true;
                 a.bread.visible = false;
+                a.girl.playEat();   // まず食べるモーション。喜ぶのはそれが終わってから
+              }
+            }
+            if (arrived && !happy) {
+              eatT += dt;
+              if (eatT >= (a.girl.eat?.getClip().duration ?? 1.7)) {
+                happy = true;
                 a.girl.setHappy(true);
                 a.girl.playJoy();
               }
@@ -475,11 +486,11 @@ function buildShots(a) {
         hideAll();
         daytime.set(8.0);   // このシーンだけ朝の光
         a.model.visible = true;
-        // 橋（TW_Bridge, X: 12.9〜23.1 / Z中心 6.15）の真ん中を、端から端へゆっくり歩く
-        // 足の接地は橋の床板(TW_BridgeDeck)だけを見る（欄干など他の面を拾うと高さが飛んで足がめり込む）
-        const bridgeDeck = a.town.getObjectByName('TW_BridgeDeck');
-        const bridgeZ = 6.15, xStart = 21, xEnd = 15;
-        a.model.position.set(xStart, groundY(bridgeDeck, xStart, bridgeZ, 0), bridgeZ);
+        // 橋の上はアーチ部分の出っ張りに足がめり込んで見えるため、橋を渡り終えた先の通り（TW_Road_W）を歩かせる
+        // 足の接地はこの道だけを見る（物干しなど宙に浮いた小物を拾うと高さが飛ぶため）
+        const roadW = a.town.getObjectByName('TW_Road_W');
+        const roadZ = 6, xStart = 12, xEnd = 5;
+        a.model.position.set(xStart, groundY(roadW, xStart, roadZ, 0), roadZ);
         a.model.rotation.y = -Math.PI / 2;   // -X向き＝歩く方向
         a.fireAction.stop();   // シーン2の発射ポーズが残ったままだと歩きと混ざって姿勢が崩れる
         a.walkAction.reset().play();
@@ -494,7 +505,7 @@ function buildShots(a) {
             a.mechaMixer.update(dt);
             const x = lerp(xStart, xEnd, ease(u));
             a.model.position.x = x;
-            a.model.position.y = groundY(bridgeDeck, x, bridgeZ, a.model.position.y);
+            a.model.position.y = groundY(roadW, x, roadZ, a.model.position.y);
           },
         };
       },
