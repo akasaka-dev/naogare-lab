@@ -409,6 +409,7 @@ function buildShots(a) {
     a.town.visible = true;
     a.distant.visible = true;
     a.model.visible = false;
+    a.model.rotation.x = 0;   // ジェットシーンの機首上げ姿勢が次のシーンに残らないようにリセット
     a.workshop.visible = false;
     a.soloFuwao.visible = false;
     a.bossRoot.visible = false;
@@ -454,6 +455,7 @@ function buildShots(a) {
       name: '#2 パンが町を救う', duration: 20, fov: 45,
       setup() {
         hideAll();
+        daytime.set(8.0);   // このシーンも朝の光
         a.girl.root.visible = true;
         a.girl.setHappy(false);
         a.model.visible = true;
