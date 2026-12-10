@@ -759,7 +759,8 @@ function buildShots(a) {
         // 垂直：最初は少し沈み、あおられて徐々に上昇、5秒を過ぎるとさらに上昇。機首もそれに応じて上がる）
         const heading = -2.45;   // 町の広場からヨゴレの丘（開けた空）へ向かう固定の進行方向
         // 屋根の間の低空から始めるとカメラ（チェイスカム）が屋根に埋まるため、すでに屋根より高い位置から始める
-        const pos = new THREE.Vector3(18, 20, 10);
+        // （屋根をすり抜けて見えるとの指摘を受け、さらに高めに調整）
+        const pos = new THREE.Vector3(18, 27, 10);
         let jetTime = 0, jetSpeed = 0, velY = 0, tilt = 0, jetWeight = 0;
         a.model.position.copy(pos);
         a.model.rotation.set(0, heading, 0);
