@@ -187,7 +187,7 @@ const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R
 // シーン#4（アラシ出現）：カメラは本編と同じ自動演出（3カット切り替え）のままで、
 // cx,cy,cz/H は自動カメラ位置への追加オフセット、ang は注視点を軸にした追加の回り込み、
 // R は注視点からの距離の伸び縮み、lookDrop は注視点の高さ調整として効く（全カット共通）
-const shot4Manual = makeOrbitManual({ R: 0, inited: true });
+const shot4Manual = makeOrbitManual({ cz: 29.50, ang: 1.050, R: -3.60, H: 1.80, inited: true });
 // シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
 // 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
 const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 11, H: 3, lookDrop: -0.8, inited: true });
