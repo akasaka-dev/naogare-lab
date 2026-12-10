@@ -193,7 +193,7 @@ const shot4Manual = makeOrbitManual({ cz: 29.50, ang: 1.050, R: -3.60, H: 1.80, 
 const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 11, H: 3, lookDrop: -0.8, inited: true });
 // 以下、変数名は旧シーン番号のまま（#5→#6,#6→#7,#7→#8 に表示上繰り下がる）
 // シーン#5：始点→終点のドリー（ユーザー確定値。#2,#3と同じ構造）
-const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });
+const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 1.038, R: 24.06, H: 5.15, inited: true });
 const shot5EndManual = makeOrbitManual({ cx: -25.50, cy: 12.49, cz: 6.50, ang: 1.088, R: 1.86, H: -0.45, lookDrop: 0, inited: true });
 // シーン#6：月が見える夜の遠景（固定カメラ。以前#5後半だったものを独立したカットに分離）
 const shot6Manual = makeOrbitManual({ cx: 10, cy: 60, cz: 9, ang: -2.2236, R: 149.807, H: 0, inited: true });
