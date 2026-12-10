@@ -17,6 +17,7 @@ const ANIM_FPS = 24;
 const JET_SPEED = 16, JET_ACCEL = 2.5, JET_SINK = 0.6;
 const JET_RISE_DELAY = 0.8, JET_RISE_TIME = 2.5, JET_RISE_MAX = 3.5, JET_TILT = 0.3;
 const JET_CLIMB_FROM = 5, JET_CLIMB_TIME = 1.5, JET_CLIMB_MAX = 4, JET_CLIMB_TILT = 0.15;
+const JET_START = 230;   // ジェットのサブクリップの開始フレーム（元アニメ上の番号）
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -301,7 +302,6 @@ async function main() {
   const muzzle = model.getObjectByName('PC_Muzzle');
 
   // ジェット飛行（#5 用）：姿勢クリップと、炎・煙クリップ（常にループ）を分けて持つ（main.js と同じ切り出し方）
-  const JET_START = 230;
   const jetClipRaw = THREE.AnimationUtils.subclip(allClips, 'jet', JET_START, 302, ANIM_FPS);
   stripRootMotion(jetClipRaw, [0, 1, 2]);   // 位置はコードで動かす
   const isJetFx = (t) => t.name.startsWith('FX_Jet') || t.name.startsWith('FX_Smoke');
@@ -740,8 +740,15 @@ function buildShots(a) {
             };
           },
           update(dt) {
-            a.mechaMixer.update(dt);
             jetTime += dt;
+            // 本編と同じフレーム送り：236→252で点火、以降は252〜282(30フレーム)だけを繰り返す。
+            // サブクリップ全体(230〜302)をそのままループ再生すると、終わり(302)と始まり(230)の
+            // ポーズが合わずガタつくため、本編同様に毎フレーム直接 time を指定する
+            const f = 236 + jetTime * ANIM_FPS;
+            const frame = f < 252 ? f : 252 + ((f - 252) % 30);
+            a.jetAction.time = (frame - JET_START) / ANIM_FPS;
+            a.jetFxAction.time = a.jetAction.time;
+            a.mechaMixer.update(dt);
             jetSpeed += (JET_SPEED - jetSpeed) * (1 - Math.exp(-JET_ACCEL * dt));
             const t = THREE.MathUtils.smoothstep(jetTime, JET_RISE_DELAY, JET_RISE_DELAY + JET_RISE_TIME);
             const lift = t * JET_RISE_MAX * (jetSpeed / JET_SPEED);
