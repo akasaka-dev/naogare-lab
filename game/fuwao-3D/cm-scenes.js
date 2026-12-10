@@ -555,9 +555,9 @@ function buildShots(a) {
         a.model.rotation.y = -Math.PI / 2;   // -X向き＝歩く方向
         a.fireAction.stop();   // シーン2の発射ポーズが残ったままだと歩きと混ざって姿勢が崩れる
         a.walkAction.reset().play();
-        // 本編と同じ歩行速度・歩数（WALK_SPEED/WALK_ANIM_RATE）で歩かせる。
-        // 以前は20秒かけて7mしか進まない超スロー移動になっていて足が滑って見えた
-        const WALK_SPEED_CM = 2.2, WALK_ANIM_RATE_CM = 1.75;
+        // 本編の歩行速度（WALK_SPEED=2.2）と、以前の超スロー移動（0.35）のちょうど中間くらいの速さにする。
+        // 歩数（timeScale）も同じ比率で合わせ、足が滑って見えないようにする
+        const WALK_SPEED_CM = 1.2, WALK_ANIM_RATE_CM = 1.75 * (WALK_SPEED_CM / 2.2);
         a.walkAction.timeScale = WALK_ANIM_RATE_CM;
         let x = xStart, arrived = false;
         followShadow(a.model.position);
@@ -744,17 +744,23 @@ function buildShots(a) {
       setup() {
         hideAll();
         a.model.visible = true;
-        a.walkAction.stop();
         a.fireAction.stop();
         for (const o of a.jetFxMeshes) o.visible = true;
-        a.jetAction.reset().play();
+        // 点火フレーム(236)は本編でも継ぎ目のポーズが前後と合っておらず、いきなり全ウェイトで
+        // 出すとその場だけ一瞬ガタつく（本編ではジャンプ→噴射の切り替わりで同じ継ぎ目を通るが、
+        // jetWeight を徐々に上げる形でブレンドして目立たなくしている）。
+        // CM側も同じように、直前のポーズ(歩き終わりの静止姿勢)からジェットへ徐々にウェイトを移す
+        a.walkAction.enabled = true;
+        a.walkAction.paused = false;
+        a.walkAction.setEffectiveWeight(1);
+        a.jetAction.reset().play().setEffectiveWeight(0);
         a.jetFxAction.reset().play();
         // ゲーム内の updatePlayer() のジェット物理をそのまま移植（水平：JET_ACCEL で加速、
         // 垂直：最初は少し沈み、あおられて徐々に上昇、5秒を過ぎるとさらに上昇。機首もそれに応じて上がる）
         const heading = -2.45;   // 町の広場からヨゴレの丘（開けた空）へ向かう固定の進行方向
         // 屋根の間の低空から始めるとカメラ（チェイスカム）が屋根に埋まるため、すでに屋根より高い位置から始める
         const pos = new THREE.Vector3(18, 20, 10);
-        let jetTime = 0, jetSpeed = 0, velY = 0, tilt = 0;
+        let jetTime = 0, jetSpeed = 0, velY = 0, tilt = 0, jetWeight = 0;
         a.model.position.copy(pos);
         a.model.rotation.set(0, heading, 0);
         followShadow(a.model.position);
@@ -776,6 +782,11 @@ function buildShots(a) {
             const frame = f < 252 ? f : 252 + ((f - 252) % 30);
             a.jetAction.time = (frame - JET_START) / ANIM_FPS;
             a.jetFxAction.time = a.jetAction.time;
+            // 本編と同じ重み(blend=1-exp(-12*dt))で歩きからジェットへ滑らかに移す
+            jetWeight += (1 - jetWeight) * (1 - Math.exp(-12 * dt));
+            a.jetAction.setEffectiveWeight(jetWeight);
+            a.walkAction.setEffectiveWeight(1 - jetWeight);
+            if (jetWeight > 0.999 && a.walkAction.enabled) a.walkAction.stop();
             a.mechaMixer.update(dt);
             jetSpeed += (JET_SPEED - jetSpeed) * (1 - Math.exp(-JET_ACCEL * dt));
             const t = THREE.MathUtils.smoothstep(jetTime, JET_RISE_DELAY, JET_RISE_DELAY + JET_RISE_TIME);
