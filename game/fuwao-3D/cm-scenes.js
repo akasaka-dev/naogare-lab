@@ -1,5 +1,5 @@
 // ---- CM用シーン集：ゲームのモデル・ライティング・トゥーン表現をそのまま使い、
-// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#7 を順番に流すだけの専用ページ。
+// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#8 を順番に流すだけの専用ページ。
 // 音・文字は入れない（録画して編集側で付ける）。?debug のような操作UIも出さない。
 //
 // 操作（録り直しの都合用。画面には出さない）：
@@ -181,6 +181,10 @@ const shot2EndManual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 2.3238, R:
 const shot3Manual = makeOrbitManual({ cx: 8.5, cy: 3.8, cz: 6, ang: -1.0679, R: 7, H: 1.8, inited: true });
 const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R: 5, H: 1, inited: true });
 const shot4Manual = makeOrbitManual();
+// シーン#5（新規・ジェット飛行）：メカは毎フレーム移動するので cx,cy,cz は使わず、常にメカの現在位置を中心にする。
+// 効く値は ang・R・H・lookDrop（＝メカからの相対オフセット）だけ
+const shotJetManual = makeOrbitManual({ ang: Math.PI * 0.8, R: 9, H: 2, lookDrop: -0.8, inited: true });
+// 以下、変数名は旧シーン番号のまま（#5→#6,#6→#7,#7→#8 に表示上繰り下がる）
 // シーン#5：始点→終点のドリー（ユーザー確定値。#2,#3と同じ構造）
 const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });
 const shot5EndManual = makeOrbitManual({ cx: -25.50, cy: 12.49, cz: 6.50, ang: 1.088, R: 1.86, H: -0.45, lookDrop: 0, inited: true });
@@ -191,6 +195,7 @@ window.__cmShot2b = shot2EndManual;
 window.__cmShot3 = shot3Manual;
 window.__cmShot3b = shot3EndManual;
 window.__cmShot4 = shot4Manual;
+window.__cmShotJet = shotJetManual;
 window.__cmShot5 = shot5Manual;
 window.__cmShot5b = shot5EndManual;
 window.__cmShot6 = shot6Manual;
@@ -287,6 +292,22 @@ async function main() {
   fireAction.setLoop(THREE.LoopOnce, 1);
   fireAction.clampWhenFinished = true;
   const muzzle = model.getObjectByName('PC_Muzzle');
+
+  // ジェット飛行（#5 用）：姿勢クリップと、炎・煙クリップ（常にループ）を分けて持つ（main.js と同じ切り出し方）
+  const JET_START = 230;
+  const jetClipRaw = THREE.AnimationUtils.subclip(allClips, 'jet', JET_START, 302, ANIM_FPS);
+  stripRootMotion(jetClipRaw, [0, 1, 2]);   // 位置はコードで動かす
+  const isJetFx = (t) => t.name.startsWith('FX_Jet') || t.name.startsWith('FX_Smoke');
+  const jetFxClip = new THREE.AnimationClip('jetFx', jetClipRaw.duration, jetClipRaw.tracks.filter(isJetFx));
+  jetClipRaw.tracks = jetClipRaw.tracks.filter((t) => !isJetFx(t));
+  const jetAction = mechaMixer.clipAction(jetClipRaw);
+  jetAction.setLoop(THREE.LoopRepeat, Infinity);
+  const jetFxAction = mechaMixer.clipAction(jetFxClip);
+  jetFxAction.setLoop(THREE.LoopRepeat, Infinity);
+  // 炎・煙のメッシュは読み込み時に全部非表示にしているので、このシーンの間だけ見せる
+  const jetFxMeshes = [];
+  model.traverse((o) => { if (/^FX_Jet|^FX_Smoke/.test(o.name)) jetFxMeshes.push(o); });
+
   scene.add(model);
   model.visible = false;
 
@@ -364,13 +385,17 @@ async function main() {
   scene.add(bread);
   bread.visible = false;
 
-  const actors = { town, distant, model, mechaMixer, walkAction, fireAction, muzzle, soloFuwao, workshop, bossRoot, bossMixer, bossActions, grandpa, girl, grandma, bread, windmill };
+  const actors = {
+    town, distant, model, mechaMixer, walkAction, fireAction, muzzle, soloFuwao, workshop, bossRoot, bossMixer,
+    bossActions, grandpa, girl, grandma, bread, windmill,
+    jetAction, jetFxAction, jetFxMeshes,
+  };
   window.__cm = actors;
   window.__cmView = { camera, renderer, style };
   startPlayback(actors);
 }
 
-// ---- 絵コンテ #1〜#7 ----
+// ---- 絵コンテ #1〜#8 ----
 function buildShots(a) {
   const hideAll = () => {
     daytime.set(17.5);   // 既定は夕焼け（#3だけ朝の光に上書きする）
@@ -382,6 +407,9 @@ function buildShots(a) {
     a.bossRoot.visible = false;
     a.bread.visible = false;
     for (const r of [a.grandpa, a.girl, a.grandma]) r.root.visible = false;
+    for (const o of a.jetFxMeshes) o.visible = false;
+    a.jetAction.stop();
+    a.jetFxAction.stop();
   };
 
   return [
@@ -533,10 +561,45 @@ function buildShots(a) {
         };
       },
     },
-    // #5 「独自のトゥーンシェーディングが描く、小さな、それでも心がキュッとする物語。」：
+    // #5（新規）「その力を振り絞り、ジェットで空へ！」：炎を噴かしながら町の上空を駆け抜ける爽快カット。
+    // メカはその場に置くのではなく飛行経路に沿って移動させ、カメラは常にメカの背後・上空から追いかける（チェイスカム）
+    {
+      name: '#5 ジェットで空を翔ける', duration: 7, fov: 45,
+      setup() {
+        hideAll();
+        a.model.visible = true;
+        a.walkAction.stop();
+        a.fireAction.stop();
+        for (const o of a.jetFxMeshes) o.visible = true;
+        a.jetAction.reset().play();
+        a.jetFxAction.reset().play();
+        const flyStart = new THREE.Vector3(14, 6, 10);
+        const flyEnd = new THREE.Vector3(-15, 42, -25);
+        const dir = flyEnd.clone().sub(flyStart).normalize();
+        a.model.position.copy(flyStart);
+        a.model.rotation.set(-0.3, Math.atan2(dir.x, dir.z), 0);
+        followShadow(a.model.position);
+        return {
+          camera: () => {
+            const p = a.model.position, m = shotJetManual, ang = a.model.rotation.y + m.ang;
+            return {
+              pos: [p.x + m.R * Math.sin(ang), p.y + m.H, p.z + m.R * Math.cos(ang)],
+              look: [p.x, p.y - m.lookDrop, p.z],
+              fov: 45,
+            };
+          },
+          update(dt, u) {
+            a.mechaMixer.update(dt);
+            a.model.position.lerpVectors(flyStart, flyEnd, ease(u));
+            followShadow(a.model.position);
+          },
+        };
+      },
+    },
+    // #6 「独自のトゥーンシェーディングが描く、小さな、それでも心がキュッとする物語。」：
     // 人物は出さず、#1と同じく夜の町並みだけを見せる背景カット（通りをゆっくりドリー）
     {
-      name: '#5 トゥーンシェーディングの世界観', duration: 20, fov: 38,
+      name: '#6 トゥーンシェーディングの世界観', duration: 20, fov: 38,
       setup() {
         hideAll();
         daytime.set(21.0);   // このシーンだけ夜
@@ -549,20 +612,21 @@ function buildShots(a) {
         };
       },
     },
-    // #6 月が見える夜の遠景（#5の続きの夜カット。町を遠くから見渡し、月を見せる）
+    // #7 月が見える夜の遠景（#6の続きの夜カット。町を遠くから見渡し、月を見せる）
     {
-      name: '#6 月が見える夜の遠景', duration: 20, fov: 50,
+      name: '#7 月が見える夜の遠景', duration: 20, fov: 50,
       setup() {
         hideAll();
         daytime.set(21.0);   // このシーンも夜
         return {
-          camera: () => orbitCam(shot6Manual, 50),
+          // 中心点・距離・高さは固定のまま、角度だけゆっくり回り込む（ぐるっと回る感じ）
+          camera: (u) => orbitCam({ ...shot6Manual, ang: shot6Manual.ang + lerp(0, 0.8, ease(u)) }, 50),
         };
       },
     },
-    // #7 「たすけあいヒーロー ふわお 3D」：メカと町のみんなが並ぶ、広い引きの絵（文字は入れない）
+    // #8 「たすけあいヒーロー ふわお 3D」：メカと町のみんなが並ぶ、広い引きの絵（文字は入れない）
     {
-      name: '#7 タイトル用の引き絵', duration: 20, fov: 50,
+      name: '#8 タイトル用の引き絵', duration: 20, fov: 50,
       setup() {
         hideAll();
         a.model.visible = true;
@@ -611,12 +675,14 @@ function startPlayback(a) {
       + `注視点の下げ量 [ , ]  : lookDrop=${m.lookDrop.toFixed(2)}\n`
       + `(Shiftで細かく調整／Pでコンソールに値を出力)`;
   }
-  const simpleManuals = { 1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shot5Manual, 5: shot6Manual };
-  // #2,#3,#5（始点→終点のドリー）は2つの状態を持つので、Tabでどちらを編集中か切替
+  const simpleManuals = {
+    1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shotJetManual, 5: shot5Manual, 6: shot6Manual,
+  };
+  // #2,#3,#6（始点→終点のドリー）は2つの状態を持つので、Tabでどちらを編集中か切替
   const dualManuals = {
     1: { a: shot2Manual, b: shot2EndManual, labelA: '始点', labelB: '終点' },
     2: { a: shot3Manual, b: shot3EndManual, labelA: '始点', labelB: '終点' },
-    4: { a: shot5Manual, b: shot5EndManual, labelA: '始点', labelB: '終点' },
+    5: { a: shot5Manual, b: shot5EndManual, labelA: '始点', labelB: '終点' },
   };
   const dualHalf = {};   // シーンindex -> 0(A編集中) / 1(B編集中)
   function activeManual(i) {
@@ -682,7 +748,7 @@ function startPlayback(a) {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { paused = !paused; e.preventDefault(); updateDebugBar(); }
     else if (e.code === 'KeyR') t = 0;
-    else if (/^Digit[1-7]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
+    else if (/^Digit[1-8]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
     if (index === 0) {
       const m = shot1Manual;
       const big = e.shiftKey ? 0.05 : 0.5;
