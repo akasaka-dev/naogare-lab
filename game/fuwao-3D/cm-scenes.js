@@ -1,5 +1,5 @@
 // ---- CM用シーン集：ゲームのモデル・ライティング・トゥーン表現をそのまま使い、
-// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#6 を順番に流すだけの専用ページ。
+// ゲームのカメラやルールにしばられない「演出家視点」の固定カメラで、絵コンテ #1〜#7 を順番に流すだけの専用ページ。
 // 音・文字は入れない（録画して編集側で付ける）。?debug のような操作UIも出さない。
 //
 // 操作（録り直しの都合用。画面には出さない）：
@@ -181,15 +181,19 @@ const shot2EndManual = makeOrbitManual({ cx: 6, cy: 4.91, cz: 8, ang: 2.3238, R:
 const shot3Manual = makeOrbitManual({ cx: 8.5, cy: 3.8, cz: 6, ang: -1.0679, R: 7, H: 1.8, inited: true });
 const shot3EndManual = makeOrbitManual({ cx: 7.5, cy: 3.8, cz: 6, ang: 1.1915, R: 5, H: 1, inited: true });
 const shot4Manual = makeOrbitManual();
-const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });     // #5前半：夜の通り
-const shot5bManual = makeOrbitManual({ cx: -25.50, cy: 12.49, cz: 6.50, ang: 1.088, R: 1.86, H: -0.45, lookDrop: 0, inited: true });   // #5後半：ユーザー確定値
+// シーン#5：始点→終点のドリー（ユーザー確定値。#2,#3と同じ構造）
+const shot5Manual = makeOrbitManual({ cx: 5.5, cy: 5.09, cz: 7.5, ang: 0.938, R: 1.86, H: 0.15, inited: true });
+const shot5EndManual = makeOrbitManual({ cx: -25.50, cy: 12.49, cz: 6.50, ang: 1.088, R: 1.86, H: -0.45, lookDrop: 0, inited: true });
+// シーン#6：月が見える夜の遠景（固定カメラ。以前#5後半だったものを独立したカットに分離）
+const shot6Manual = makeOrbitManual({ cx: 10, cy: 60, cz: 9, ang: -2.2236, R: 149.807, H: 0, inited: true });
 window.__cmShot2 = shot2Manual;
 window.__cmShot2b = shot2EndManual;
 window.__cmShot3 = shot3Manual;
 window.__cmShot3b = shot3EndManual;
 window.__cmShot4 = shot4Manual;
 window.__cmShot5 = shot5Manual;
-window.__cmShot5b = shot5bManual;
+window.__cmShot5b = shot5EndManual;
+window.__cmShot6 = shot6Manual;
 
 // 2点間をゆっくり動くカメラ（演出家の基本：ゆっくりドリー＋パン）
 function dolly({ from, to, fov = 50, easeFn = ease }) {
@@ -366,7 +370,7 @@ async function main() {
   startPlayback(actors);
 }
 
-// ---- 絵コンテ #1〜#6 ----
+// ---- 絵コンテ #1〜#7 ----
 function buildShots(a) {
   const hideAll = () => {
     daytime.set(17.5);   // 既定は夕焼け（#3だけ朝の光に上書きする）
@@ -530,20 +534,35 @@ function buildShots(a) {
       },
     },
     // #5 「独自のトゥーンシェーディングが描く、小さな、それでも心がキュッとする物語。」：
-    // 人物は出さず、#1と同じく夜の町並みだけを見せる背景カット。前半＝通りのカット、後半＝月が見える遠景にハードカット
+    // 人物は出さず、#1と同じく夜の町並みだけを見せる背景カット（通りをゆっくりドリー）
     {
       name: '#5 トゥーンシェーディングの世界観', duration: 20, fov: 38,
       setup() {
         hideAll();
         daytime.set(21.0);   // このシーンだけ夜
         return {
-          camera: (u) => (u < 0.5 ? orbitCam(shot5Manual, 38) : orbitCam(shot5bManual, 50)),
+          camera: (u) => {
+            const camA = orbitCam(shot5Manual, 38), camB = orbitCam(shot5EndManual, 38);
+            const e = ease(u);
+            return { pos: lerp3(camA.pos, camB.pos, e), look: lerp3(camA.look, camB.look, e), fov: 38 };
+          },
         };
       },
     },
-    // #6 「たすけあいヒーロー ふわお 3D」：メカと町のみんなが並ぶ、広い引きの絵（文字は入れない）
+    // #6 月が見える夜の遠景（#5の続きの夜カット。町を遠くから見渡し、月を見せる）
     {
-      name: '#6 タイトル用の引き絵', duration: 20, fov: 50,
+      name: '#6 月が見える夜の遠景', duration: 20, fov: 50,
+      setup() {
+        hideAll();
+        daytime.set(21.0);   // このシーンも夜
+        return {
+          camera: () => orbitCam(shot6Manual, 50),
+        };
+      },
+    },
+    // #7 「たすけあいヒーロー ふわお 3D」：メカと町のみんなが並ぶ、広い引きの絵（文字は入れない）
+    {
+      name: '#7 タイトル用の引き絵', duration: 20, fov: 50,
       setup() {
         hideAll();
         a.model.visible = true;
@@ -592,12 +611,12 @@ function startPlayback(a) {
       + `注視点の下げ量 [ , ]  : lookDrop=${m.lookDrop.toFixed(2)}\n`
       + `(Shiftで細かく調整／Pでコンソールに値を出力)`;
   }
-  const simpleManuals = { 1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shot5Manual };
-  // #2,#3（始点→終点のドリー）、#5（前半/後半のハードカット）は2つの状態を持つので、Tabでどちらを編集中か切替
+  const simpleManuals = { 1: shot2Manual, 2: shot3Manual, 3: shot4Manual, 4: shot5Manual, 5: shot6Manual };
+  // #2,#3,#5（始点→終点のドリー）は2つの状態を持つので、Tabでどちらを編集中か切替
   const dualManuals = {
     1: { a: shot2Manual, b: shot2EndManual, labelA: '始点', labelB: '終点' },
     2: { a: shot3Manual, b: shot3EndManual, labelA: '始点', labelB: '終点' },
-    4: { a: shot5Manual, b: shot5bManual, labelA: '前半:通り', labelB: '後半:月の遠景' },
+    4: { a: shot5Manual, b: shot5EndManual, labelA: '始点', labelB: '終点' },
   };
   const dualHalf = {};   // シーンindex -> 0(A編集中) / 1(B編集中)
   function activeManual(i) {
@@ -663,7 +682,7 @@ function startPlayback(a) {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { paused = !paused; e.preventDefault(); updateDebugBar(); }
     else if (e.code === 'KeyR') t = 0;
-    else if (/^Digit[1-6]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
+    else if (/^Digit[1-7]$/.test(e.code)) enter(Number(e.code.slice(5)) - 1);
     if (index === 0) {
       const m = shot1Manual;
       const big = e.shiftKey ? 0.05 : 0.5;
@@ -693,9 +712,7 @@ function startPlayback(a) {
       e.preventDefault();
       const half = (dualHalf[index] || 0) === 0 ? 1 : 0;
       dualHalf[index] = half;
-      // #5（ハードカット）はその半分の頭へ、#2（ドリー）は始点/終点のプレビューへ飛ぶ
-      t = index === 4 ? (half === 0 ? 0 : SHOTS[index].duration * 0.5 + 0.01)
-        : (half === 0 ? 0 : SHOTS[index].duration - 0.01);
+      t = half === 0 ? 0 : SHOTS[index].duration - 0.01;   // 始点/終点のプレビューへ飛ぶ
       panel.textContent = simplePanelText(index);
     }
     if (simpleManuals[index]) {
