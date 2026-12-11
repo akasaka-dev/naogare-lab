@@ -460,10 +460,12 @@ function buildShots(a) {
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
         const PREV = { ang: 2.650, R: 10.80, H: 3.60, lookDrop: 0.20 };
+        const DURATION = 20, MOVE_SECONDS = 6; // 引き・回り込みは最初の6秒で終え、残りは従来の終点で静止して見せる
         return {
           camera: (u) => {
             const p = a.soloFuwao.position;
-            const e = ease(u);
+            const moveU = Math.min(1, (u * DURATION) / MOVE_SECONDS);
+            const e = ease(moveU);
             const ang = lerp(m.ang, PREV.ang, e);
             const R = lerp(m.R, PREV.R, e);
             const H = lerp(m.H, PREV.H, e);
