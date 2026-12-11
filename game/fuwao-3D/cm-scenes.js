@@ -460,16 +460,24 @@ function buildShots(a) {
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
         const PREV = { ang: 3.700, R: 10.80, H: 3.60, lookDrop: 0.20 };
-        const DURATION = 20, MOVE_SECONDS = 6; // 引き・回り込みは最初の6秒で終え、残りは従来の終点で静止して見せる
+        const DURATION = 20, MOVE_SECONDS = 6; // 引き・回り込みは最初の6秒で終え、
+        const SLOW_SWEEP = 0.35; // 残りの時間は従来の終点からさらにゆっくりカメラを回し続ける
         return {
           camera: (u) => {
             const p = a.soloFuwao.position;
-            const moveU = Math.min(1, (u * DURATION) / MOVE_SECONDS);
-            const e = ease(moveU);
-            const ang = lerp(m.ang, PREV.ang, e);
-            const R = lerp(m.R, PREV.R, e);
-            const H = lerp(m.H, PREV.H, e);
-            const lookDrop = lerp(m.lookDrop, PREV.lookDrop, e);
+            const tSec = u * DURATION;
+            let ang, R, H, lookDrop;
+            if (tSec <= MOVE_SECONDS) {
+              const e = ease(tSec / MOVE_SECONDS);
+              ang = lerp(m.ang, PREV.ang, e);
+              R = lerp(m.R, PREV.R, e);
+              H = lerp(m.H, PREV.H, e);
+              lookDrop = lerp(m.lookDrop, PREV.lookDrop, e);
+            } else {
+              const e2 = (tSec - MOVE_SECONDS) / (DURATION - MOVE_SECONDS);
+              ang = PREV.ang + SLOW_SWEEP * e2;
+              R = PREV.R; H = PREV.H; lookDrop = PREV.lookDrop;
+            }
             return {
               pos: [p.x + R * Math.sin(ang), p.y + H, p.z + R * Math.cos(ang)],
               look: [p.x, p.y - lookDrop, p.z],
