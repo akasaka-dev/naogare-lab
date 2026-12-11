@@ -40,11 +40,12 @@
     background: linear-gradient(rgba(30, 20, 12, 0), rgba(30, 20, 12, 0.55)); }
   #overlay.title > * { position: relative; }
   #overlay.title h1, #overlay.title:not(.help) #helpPanel { display: none !important; }
-  #helpBack, #overlay.title.help #titleMenu { display: none !important; }
+  #helpFooter, #overlay.title.help #titleMenu { display: none !important; }
   /* タイトルの「操作説明」：画像の上に暗い板を重ねて、操作の表を出す */
   #overlay.title.help { justify-content: center; padding-bottom: 0; }
   #overlay.title.help #helpPanel { background: rgba(30, 20, 12, 0.82); border-radius: 16px; padding: 14px 22px 4px; max-height: 92vh; overflow: auto; }
-  #overlay.title.help #helpBack { display: inline-block !important; cursor: pointer; }
+  #overlay.title.help #helpFooter { display: flex !important; gap: 14px; justify-content: center; margin-top: 4px; }
+  #helpVideo { background: #c0392b; text-decoration: none; display: inline-block; }
   #titleMenu #helpBtn { background: #6a7f9a; }
   #titleMenu #rankBtn { background: #b5651d; }
   #overlay.title #titleMenu { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 0 14px; margin: 0; }
@@ -402,7 +403,10 @@
     前：カメラをふわおの正面の向きへ<br>
     時：押している間、時間を早送り
   </div>
-  <div class="start" id="helpBack">もどる</div>
+  <div id="helpFooter">
+    <a class="start" id="helpVideo" href="https://youtu.be/EyQJheIWzqw?si=Z56E3WcOSpt7j25j" target="_blank" rel="noopener">使い方ビデオ</a>
+    <div class="start" id="helpBack">もどる</div>
+  </div>
   </div>
 </div>
 <div id="touchUI">
