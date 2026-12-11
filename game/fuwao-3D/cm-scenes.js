@@ -447,7 +447,7 @@ function buildShots(a) {
   return [
     // #1 「ひとりで、戦い続けてきた。小さなヒーローがいた。」：山の木の上に乗ったふわお。
     // 位置・顔が見える開始アングルはユーザーが手動調整して確定済み（shot1Manual）。
-    // カメラは m（近い開始点）から、以前の開始点（引いた画角）まで引きながら回り込む
+    // カメラは m（近い開始点）から、以前の終点（ang=3.700。2.650は以前の"始点"だったので注意）まで引きながら回り込む
     {
       name: '#1 木の上から町を見下ろす', duration: 20, fov: 42,
       setup() {
@@ -459,7 +459,7 @@ function buildShots(a) {
         a.soloFuwao.position.set(m.fx, m.fy, m.fz);
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
-        const PREV = { ang: 2.650, R: 10.80, H: 3.60, lookDrop: 0.20 };
+        const PREV = { ang: 3.700, R: 10.80, H: 3.60, lookDrop: 0.20 };
         const DURATION = 20, MOVE_SECONDS = 6; // 引き・回り込みは最初の6秒で終え、残りは従来の終点で静止して見せる
         return {
           camera: (u) => {
