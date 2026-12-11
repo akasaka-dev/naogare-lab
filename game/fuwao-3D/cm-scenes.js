@@ -163,7 +163,7 @@ function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp
 // シーン#1：位置・アングルをユーザーが手動調整するための状態（キー操作で動かす。値は起動後コンソールにも出せる）
 const shot1Manual = {
   fx: -7.34, fy: 61.90, fz: -152.65, frot: -0.510,  // ふわおの位置・向き（ユーザーが手動調整して決定）
-  ang: 2.650, R: 10.80, H: 3.60, lookDrop: 0.20,     // カメラ：ふわおからの相対角度(rad)・距離・高さ・注視点の下げ量
+  ang: -0.300, R: 2.80, H: 0.60, lookDrop: 0.20,     // カメラ開始点：ふわおの顔が見える近さから開始（ここから前の開始点まで引いて回り込む）
 };
 window.__cmShot1 = shot1Manual;
 
@@ -446,9 +446,8 @@ function buildShots(a) {
 
   return [
     // #1 「ひとりで、戦い続けてきた。小さなヒーローがいた。」：山の木の上に乗ったふわお。
-    // 位置・カメラの基本アングルはユーザーが手動調整して確定済み（shot1Manual）。
-    // カメラは m.ang を起点に、そこから+1.05radへゆっくり回り込むだけのシンプルなパン
-    // （以前は起点を2.650に固定していたため、手動調整のang(←,→)が画面に反映されないバグがあった）
+    // 位置・顔が見える開始アングルはユーザーが手動調整して確定済み（shot1Manual）。
+    // カメラは m（近い開始点）から、以前の開始点（引いた画角）まで引きながら回り込む
     {
       name: '#1 木の上から町を見下ろす', duration: 20, fov: 42,
       setup() {
@@ -460,14 +459,18 @@ function buildShots(a) {
         a.soloFuwao.position.set(m.fx, m.fy, m.fz);
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
-        const SWEEP = 3.700 - 2.650;
+        const PREV = { ang: 2.650, R: 10.80, H: 3.60, lookDrop: 0.20 };
         return {
           camera: (u) => {
             const p = a.soloFuwao.position;
-            const ang = m.ang + lerp(0, SWEEP, ease(u));
+            const e = ease(u);
+            const ang = lerp(m.ang, PREV.ang, e);
+            const R = lerp(m.R, PREV.R, e);
+            const H = lerp(m.H, PREV.H, e);
+            const lookDrop = lerp(m.lookDrop, PREV.lookDrop, e);
             return {
-              pos: [p.x + m.R * Math.sin(ang), p.y + m.H, p.z + m.R * Math.cos(ang)],
-              look: [p.x, p.y - m.lookDrop, p.z],
+              pos: [p.x + R * Math.sin(ang), p.y + H, p.z + R * Math.cos(ang)],
+              look: [p.x, p.y - lookDrop, p.z],
               fov: 42,
             };
           },
