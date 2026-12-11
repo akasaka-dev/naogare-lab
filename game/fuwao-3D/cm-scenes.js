@@ -163,7 +163,7 @@ function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp
 // シーン#1：位置・アングルをユーザーが手動調整するための状態（キー操作で動かす。値は起動後コンソールにも出せる）
 const shot1Manual = {
   fx: -7.34, fy: 61.90, fz: -152.65, frot: -0.510,  // ふわおの位置・向き（ユーザーが手動調整して決定）
-  ang: -0.300, R: 2.80, H: 0.60, lookDrop: 0.20,     // カメラ開始点：ふわおの顔が見える近さから開始（ここから前の開始点まで引いて回り込む）
+  ang: -0.200, R: 2.80, H: 0.60, lookDrop: 0.20,     // カメラ開始点：ふわおの顔が見える近さから開始（中間点・終了点はshot1CameraKeyframes参照）
 };
 window.__cmShot1 = shot1Manual;
 
@@ -446,8 +446,8 @@ function buildShots(a) {
 
   return [
     // #1 「ひとりで、戦い続けてきた。小さなヒーローがいた。」：山の木の上に乗ったふわお。
-    // 位置・顔が見える開始アングルはユーザーが手動調整して確定済み（shot1Manual）。
-    // カメラは m（近い開始点）から、以前の終点（ang=3.700。2.650は以前の"始点"だったので注意）まで引きながら回り込む
+    // 位置・カメラの3つのキーフレーム（開始・中間・終了）はユーザーが手動調整して確定済み
+    // （shot1Manual=開始、MID=中間（3秒）、END=終了（シーン終わり20秒））
     {
       name: '#1 木の上から町を見下ろす', duration: 20, fov: 42,
       setup() {
@@ -459,24 +459,26 @@ function buildShots(a) {
         a.soloFuwao.position.set(m.fx, m.fy, m.fz);
         a.soloFuwao.rotation.y = m.frot;
         followShadow(a.soloFuwao.position);
-        const PREV = { ang: 3.700, R: 10.80, H: 3.60, lookDrop: 0.20 };
-        const DURATION = 20, MOVE_SECONDS = 6; // 引き・回り込みは最初の6秒で終え、
-        const SLOW_SWEEP = 0.35; // 残りの時間は従来の終点からさらにゆっくりカメラを回し続ける
+        const MID = { ang: 2.350, R: 6.00, H: 1.60, lookDrop: 0.20 };
+        const END = { ang: 3.500, R: 6.00, H: 1.60, lookDrop: 0.20 };
+        const DURATION = 20, MID_SECONDS = 3;
         return {
           camera: (u) => {
             const p = a.soloFuwao.position;
             const tSec = u * DURATION;
             let ang, R, H, lookDrop;
-            if (tSec <= MOVE_SECONDS) {
-              const e = ease(tSec / MOVE_SECONDS);
-              ang = lerp(m.ang, PREV.ang, e);
-              R = lerp(m.R, PREV.R, e);
-              H = lerp(m.H, PREV.H, e);
-              lookDrop = lerp(m.lookDrop, PREV.lookDrop, e);
+            if (tSec <= MID_SECONDS) {
+              const e = ease(tSec / MID_SECONDS);
+              ang = lerp(m.ang, MID.ang, e);
+              R = lerp(m.R, MID.R, e);
+              H = lerp(m.H, MID.H, e);
+              lookDrop = lerp(m.lookDrop, MID.lookDrop, e);
             } else {
-              const e2 = (tSec - MOVE_SECONDS) / (DURATION - MOVE_SECONDS);
-              ang = PREV.ang + SLOW_SWEEP * e2;
-              R = PREV.R; H = PREV.H; lookDrop = PREV.lookDrop;
+              const e2 = (tSec - MID_SECONDS) / (DURATION - MID_SECONDS);
+              ang = lerp(MID.ang, END.ang, e2);
+              R = lerp(MID.R, END.R, e2);
+              H = lerp(MID.H, END.H, e2);
+              lookDrop = lerp(MID.lookDrop, END.lookDrop, e2);
             }
             return {
               pos: [p.x + R * Math.sin(ang), p.y + H, p.z + R * Math.cos(ang)],
