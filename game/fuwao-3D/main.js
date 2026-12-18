@@ -3029,7 +3029,7 @@ let creditsAudio = null;
 function unlockCreditsAudio() {
   if (creditsAudio) return;
   creditsAudio = new Audio();
-  creditsAudio.loop = true;
+  creditsAudio.loop = false;   // ループさせず、曲が終わったらそのまま無音で続ける
   creditsAudio.volume = 0;
   creditsAudio.play().then(() => creditsAudio.pause()).catch(() => { /* 自動再生できない環境 */ });
 }
