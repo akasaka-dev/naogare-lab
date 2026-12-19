@@ -2948,6 +2948,7 @@ function showEnding() {
     endingEl.classList.add('plain');
     img.style.cssText = '';   // 前にラムエンディングを見たときの大きさ・動きが残らないように
     // 文字を3行→絵が浮かび上がり、少し見せてから、また沈む→ENDING_SHOT_SHOW 秒たったら自動でパレードへ（曲は3行目から）
+    new Image().src = shotEndingLastSrc();   // パレードの最後に出す絵を、ここで先読みしておく（revealEndingImg は読み込みを待たないため）
     showNarration(SHOT_NARRATION, (i) => { if (i === 2) playCreditsBgm('shot'); }, () => {
       img.src = shotEndingSrc();
       const run = () => {
@@ -3092,10 +3093,17 @@ function revealEndingImg() {
   // 先に display を戻してから、今の見た目をスタイルへ書き写して（commitStyles）キャンセルする
   img.style.display = '';
   img.getAnimations().forEach((a) => { try { a.commitStyles(); } catch { /* 対応していない環境 */ } a.cancel(); });
-  if (endingEl.classList.contains('plain')) img.src = shotEndingLastSrc();   // 狙撃エンディングだけ、ここで最後の絵に差し替える
   img.style.opacity = '0';
-  img.animate([{ opacity: 0 }, { opacity: 1 }],
+  const fadeIn = () => img.animate([{ opacity: 0 }, { opacity: 1 }],
     { duration: (CREDITS_PLAYER_GONE_WAIT - 0.3) * 1000, easing: 'ease-in', fill: 'forwards' });
+  if (endingEl.classList.contains('plain')) {
+    // 狙撃エンディングだけ、ここで最後の絵に差し替える。先読み（showEnding 側）が間に合っていない場合に備え、
+    // 読み込みを待たずにフェードを始めると、切り替わるまでの一瞬だけ前の絵（ending2）が見えてしまうため、待ってから始める
+    img.src = shotEndingLastSrc();
+    if (img.complete && img.naturalWidth) fadeIn(); else img.addEventListener('load', fadeIn, { once: true });
+  } else {
+    fadeIn();
+  }
 }
 let credits = null;
 const creditsNameEl = document.getElementById('creditsName');   // 中央に来た（hold）キャラの名前。入り・出では隠す
