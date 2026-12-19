@@ -7,7 +7,7 @@
 
 import { checkRateLimit } from './rate-limit.js';
 
-const VALID_GAME_IDS = new Set(['fuwao', 'line4', 'line4-second', 'ikku-gozaru', 'snake', 'saikai', 'kuma', 'line4-third']);
+const VALID_GAME_IDS = new Set(['fuwao', 'line4', 'line4-second', 'ikku-gozaru', 'snake', 'saikai', 'kuma', 'line4-third', 'fuwao-3d']);
 
 function jsonResponse(data, status) {
   return new Response(JSON.stringify(data), {
