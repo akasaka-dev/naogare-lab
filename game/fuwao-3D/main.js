@@ -2928,7 +2928,7 @@ const RAM_NARRATION = ['ふわおはもう戻らない。', 'でも、みんな\
 const SHOT_NARRATION = ['ふわおは町を守りきった。', '町が元の姿を取り戻すには、\n時間がかかるだろう。', 'だが、彼らには見える。\nよみがえった町と、人々の笑顔が。'];
 // パレードでふわおが消えたあと・スタッフ表記の前に曲紹介を1枚はさむ（updateCredits 内で使う。体当たり・狙撃どちらも）
 const RAM_SONG_CREDIT = ['エンディングテーマ\n　『拍手のあと』\n作詞　naogare\n作曲　naogare+gemini\n歌　夏色花梨'];
-const SHOT_SONG_CREDIT = ['エンディングテーマ\n　『electron』\n作詞　浜簪のに\n作曲　naogare'];
+const SHOT_SONG_CREDIT = ['エンディングテーマ\n　『electron』\n作詞　浜簪のに\n作曲　naogare\n歌　夏色花梨'];
 function showEnding() {
   finale.phase = 'ending';
   requestEndingWakeLock();   // 語り～パレードは操作が無いので、携帯の画面が暗くならないようにする
