@@ -13,6 +13,15 @@ import { TALKS } from './talks.js';
 // ---- 値はすべて docs/scene-notes.md より（色は Blender のリニア値） ----
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 
+// ?debug は、ローカルで動かしているとき（localhost など）だけ受け付ける。本番ドメインでは
+// ソースを見られても合言葉のようなものがないので、ホスト名そのもので判定し、誰にも入れないようにする
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+function isDebugMode() {
+  const host = location.hostname;
+  const isLocal = LOCAL_HOSTS.includes(host) || host.endsWith('.localhost');
+  return isLocal && new URLSearchParams(location.search).has('debug');
+}
+
 const START_POS = new THREE.Vector3(-7.7, 12, -22.6); // パン工房の扉の前（北の奥の段）。高さは地面に合わせる
 const START_YAW = Math.PI;                            // 南（+Z）を向く → 町を見下ろす
 // 「はじめから」のときだけ：パン工房の通り（北の奥の段）の東の入口。西を向くと、通りの先にお城が見える
@@ -1045,7 +1054,7 @@ function fire() {
   fireAction.reset().setEffectiveWeight(1).play();
 }
 
-if (new URLSearchParams(location.search).has('debug')) {
+if (isDebugMode()) {
   document.body.classList.add('debug'); // スマホでも自由カメラのボタンを出すための目印
   window.__fuwao = {
     THREE, cast, get feet() { return feet; }, camera, respawn, player,
@@ -3434,7 +3443,7 @@ function rankShow(which) {
 // ?debug のときは、登録ダイアログの代わりに「対象外です」と出す（何も出ないと、登録できなかったのか気づけないので）
 function showTimeAttackAsk() {
   if (!timeAttackResult) {
-    if (new URLSearchParams(location.search).has('debug')) rankShow(rankDebugEl);
+    if (isDebugMode()) rankShow(rankDebugEl);
     return;
   }
   const { seconds, hearts, equip } = timeAttackResult;
@@ -5189,7 +5198,7 @@ async function init() {
 // 出現シーン・撤退・工房の中・オープニングの間は保存しない（つづきは、その前の状態から）。
 // つづきは、いつもパン工房の扉の前から始める（位置は保存しない）。
 // naogare-lab のゲームはみな同じオリジンなので、キーは fuwao3d: で始める。?debug のときは別のキーにして、遊んでいるデータを上書きしない
-const SAVE_KEY = new URLSearchParams(location.search).has('debug') ? 'fuwao3d:save:debug' : 'fuwao3d:save';
+const SAVE_KEY = isDebugMode() ? 'fuwao3d:save:debug' : 'fuwao3d:save';
 const SAVE_VERSION = 1;
 const SAVE_EVERY = 30;          // 自動保存の間（秒）
 let saveWait = SAVE_EVERY, savingOn = false;
@@ -6412,7 +6421,7 @@ function debugSave(p) {
 }
 function setupDebugStart() {
   const box = document.getElementById('debugStart');
-  if (!new URLSearchParams(location.search).has('debug') || !box) return;
+  if (!isDebugMode() || !box) return;
   const sel = box.querySelector('select');
   DEBUG_STARTS.forEach((p, i) => sel.add(new Option(p.label, i)));
   box.style.display = 'flex';
@@ -6459,7 +6468,7 @@ function startGame(cont) {
     respawn(NEW_START_POS, NEW_START_YAW);
     // タイムアタックの対象は「はじめから」・?debug なしのときだけ。オープニングがもう終わっている
     // （?skip のとき）なら、ここですぐ計測を始める。そうでなければ、あとで endOpening() が始める
-    timeAttackOn = !new URLSearchParams(location.search).has('debug');
+    timeAttackOn = !isDebugMode();
     if (!opening) maybeStartTimeAttack();
   }
   enterPlay();
@@ -6578,9 +6587,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') recenterCamera();
   if (e.code === 'Space') e.preventDefault();
   // ?debug 専用：G で自由カメラのオン・オフ（ドラッグで見回し、WASD＋Space／Ctrlで移動）
-  if (e.code === 'KeyG' && !e.repeat && new URLSearchParams(location.search).has('debug')) toggleFreeCam();
+  if (e.code === 'KeyG' && !e.repeat && isDebugMode()) toggleFreeCam();
   // ?debug 専用：H でムービーモードのオン・オフ（CM・紹介動画の録画用。UIとマウスカーソルを隠す）
-  if (e.code === 'KeyH' && !e.repeat && new URLSearchParams(location.search).has('debug')) toggleMovieMode();
+  if (e.code === 'KeyH' && !e.repeat && isDebugMode()) toggleMovieMode();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 
