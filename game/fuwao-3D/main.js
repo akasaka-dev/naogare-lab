@@ -3407,6 +3407,7 @@ let timeAttackRunning = false;   // 計測中か（操作できるようにな�
 let timeAttackElapsed = 0;       // 経過秒（一時停止中は進めない）
 let timeAttackToken = null;
 let timeAttackResult = null;     // 止めた瞬間の { seconds, hearts, equip }（エンディングのあと、登録に使う）
+let timeAttackCheated = false;   // プレイヤーがRでスタート地点に戻ったか（戻ったら、このプレイはランキング対象外にする）
 // 操作できるようになった瞬間に呼ぶ（endOpening / startGame）。対象の実行で、まだ計測していなければ始める
 function maybeStartTimeAttack() {
   if (!timeAttackOn || timeAttackRunning || timeAttackResult) return;
@@ -3420,11 +3421,18 @@ function maybeStartTimeAttack() {
 function stopTimeAttack() {
   if (!timeAttackRunning) return;
   timeAttackRunning = false;
+  if (timeAttackCheated) return;   // 途中でRを使った（対象外に同意済み）ので、結果は作らない
   timeAttackResult = {
     seconds: Math.floor(timeAttackElapsed),
     hearts: fuwaoNo,
     equip: TIME_ATTACK_EQUIP_KEYS.filter((k) => items.has(k)).length,
   };
+}
+// プレイヤーがR（スタート地点に戻る）を押したときの入口。タイムアタック計測中は、先に確認を挟む
+// （はいを選んだ時点でこのプレイは対象外にする。計測していなければ、確認なしでそのまま戻す）
+function requestManualRespawn() {
+  if (!timeAttackRunning) { respawn(); return; }
+  rankShow(respawnAskEl);
 }
 function formatTimeAttack(seconds) {
   const m = Math.floor(seconds / 60), s = seconds % 60;
@@ -3435,9 +3443,10 @@ const rankAskEl = rankPanel.querySelector('.rank-ask');
 const rankEntryEl = rankPanel.querySelector('.rank-entry');
 const rankListEl = rankPanel.querySelector('.rank-list');
 const rankDebugEl = rankPanel.querySelector('.rank-debug');
+const respawnAskEl = rankPanel.querySelector('.respawn-ask');
 function rankShow(which) {
   rankPanel.classList.add('on');
-  for (const el of [rankAskEl, rankEntryEl, rankListEl, rankDebugEl]) el.style.display = el === which ? '' : 'none';
+  for (const el of [rankAskEl, rankEntryEl, rankListEl, rankDebugEl, respawnAskEl]) el.style.display = el === which ? '' : 'none';
 }
 // エンディングの演出が終わったら呼ぶ。計測できていた（対象の実行だった）ときだけ、登録するか尋ねる。
 // ?debug のときは、登録ダイアログの代わりに「対象外です」と出す（何も出ないと、登録できなかったのか気づけないので）
@@ -3453,6 +3462,12 @@ function showTimeAttackAsk() {
 rankPanel.querySelector('.rank-no').addEventListener('click', () => rankPanel.classList.remove('on'));
 rankPanel.querySelector('.rank-debug-close').addEventListener('click', () => rankPanel.classList.remove('on'));
 rankPanel.querySelector('.rank-yes').addEventListener('click', () => rankShow(rankEntryEl));
+rankPanel.querySelector('.respawn-yes').addEventListener('click', () => {
+  rankPanel.classList.remove('on');
+  timeAttackCheated = true;
+  respawn();
+});
+rankPanel.querySelector('.respawn-no').addEventListener('click', () => rankPanel.classList.remove('on'));
 rankPanel.querySelector('.rank-submit').addEventListener('click', async () => {
   const { seconds, hearts, equip } = timeAttackResult;
   const nameInput = rankPanel.querySelector('.rank-name');
@@ -6580,7 +6595,7 @@ window.addEventListener('keydown', (e) => {
   }
   keys.add(e.code);
   if (!playing) return;
-  if (e.code === 'KeyR') respawn();
+  if (e.code === 'KeyR') requestManualRespawn();
   if (e.code === 'KeyF') fire();
   if (e.code === 'KeyT') style.toggle();
   if (e.code === 'KeyV') toggleView();
@@ -6634,7 +6649,7 @@ const touch = createTouchControls({
   tap: clickAt,
   recenter: () => recenterCamera(),
   toggleView,
-  respawn: () => { releaseAll(); respawn(); },   // 押しっぱなしで残ったときも「戻る」で直る
+  respawn: () => { releaseAll(); requestManualRespawn(); },   // 押しっぱなしで残ったときも「戻る」で直る
   title: () => goTitle(),
   pause: () => pause(),
   isPlaying: () => playing,
