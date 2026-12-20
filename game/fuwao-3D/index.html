@@ -168,8 +168,10 @@
   #touchUI .btn-small { width: 44px; height: 44px; font-size: 12px; top: calc(12px + env(safe-area-inset-top));
     background: rgba(30,20,12,0.4); border-color: rgba(255,246,230,0.5); }
   #touchUI .btn-pause { right: calc(12px + env(safe-area-inset-right)); }
-  #touchUI .btn-view { right: calc(64px + env(safe-area-inset-right)); }
-  #touchUI .btn-time { right: calc(116px + env(safe-area-inset-right)); }
+  #touchUI .btn-title { right: calc(64px + env(safe-area-inset-right)); font-size: 20px; }
+  #touchUI .btn-title.confirm { background: rgba(192,57,43,0.75); }
+  #touchUI .btn-view { right: calc(116px + env(safe-area-inset-right)); }
+  #touchUI .btn-time { right: calc(168px + env(safe-area-inset-right)); }
   /* 「前」（カメラをロボの正面へ）はジャンプの真上。親指ですぐ押せるように */
   #touchUI .btn-front { top: auto; right: calc(42px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
   /* ?debug 専用：自由カメラ（スクリーンショット・紹介ビデオ撮影用）をスマホからも操作するためのボタン。通常プレイには出さない */
@@ -426,6 +428,7 @@
   <div class="btn btn-small btn-front">前</div>
   <div class="btn btn-small btn-time">時</div>
   <div class="btn btn-small btn-view">視点</div>
+  <div class="btn btn-small btn-title" aria-label="タイトルに戻る">↺</div>
   <div class="btn btn-small btn-pause">II</div>
   <div class="btn btn-fc-toggle">FreeCam</div>
   <div class="btn btn-fc-up">↑</div>

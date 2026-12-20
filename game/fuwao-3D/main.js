@@ -6612,6 +6612,20 @@ function toggleView() {
   crosshair.style.display = view.thirdPerson ? 'none' : 'block';
 }
 
+// タイトルに戻るボタン（携帯）：誤タップで最初から見てきた進行を失わないよう、もう一度押すまでは確認の色だけ出す
+let confirmTitle = false, confirmTitleTimer = null;
+function goTitle() {
+  const btn = document.querySelector('.btn-title');
+  if (!confirmTitle) {
+    confirmTitle = true;
+    btn?.classList.add('confirm');
+    clearTimeout(confirmTitleTimer);
+    confirmTitleTimer = setTimeout(() => { confirmTitle = false; btn?.classList.remove('confirm'); }, 2500);
+    return;
+  }
+  location.reload();
+}
+
 const touch = createTouchControls({
   press: (code) => keys.add(code),
   release: (code) => keys.delete(code),
@@ -6621,6 +6635,7 @@ const touch = createTouchControls({
   recenter: () => recenterCamera(),
   toggleView,
   respawn: () => { releaseAll(); respawn(); },   // 押しっぱなしで残ったときも「戻る」で直る
+  title: () => goTitle(),
   pause: () => pause(),
   isPlaying: () => playing,
   fcToggle: () => toggleFreeCam(),

@@ -12,7 +12,7 @@ function capture(el, id) {
   try { el.setPointerCapture(id); } catch { /* 追いかけられなくても操作はできる */ }
 }
 
-export function createTouchControls({ press, release, fire, look, tap, recenter, toggleView, respawn, pause, isPlaying, fcToggle }) {
+export function createTouchControls({ press, release, fire, look, tap, recenter, toggleView, respawn, pause, title, isPlaying, fcToggle }) {
   const root = document.getElementById('touchUI');
   const ring = root.querySelector('.joy-ring');
   const knob = root.querySelector('.joy-knob');
@@ -126,6 +126,7 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   tapButton(root.querySelector('.btn-fire'), fire);
   tapButton(root.querySelector('.btn-view'), toggleView);
   tapButton(root.querySelector('.btn-front'), recenter);   // カメラをロボの正面へ
+  tapButton(root.querySelector('.btn-title'), title);   // タイトルに戻る（もう一度押すと確定）
   tapButton(root.querySelector('.btn-pause'), pause);
   // ?debug 専用の自由カメラ（スクリーンショット撮影用）。通常プレイでは出ないボタン
   if (fcToggle) tapButton(root.querySelector('.btn-fc-toggle'), fcToggle);
