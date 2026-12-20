@@ -957,6 +957,21 @@ function startPlayback(a) {
   }
   enter(0);
 
+  // 携帯などキーボードが無い端末向け：画面を素早く2回タップでも H キーと同じくパネルを隠す・戻すができるようにする
+  // （ボタン列・手動調整パネルの上でのタップは対象外。ダブルタップ標準のズームは邪魔になるので打ち消す）
+  let lastTapTime = 0;
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch' || bar.contains(e.target) || panel.contains(e.target)) return;
+    const now = performance.now();
+    if (now - lastTapTime < 350) {
+      e.preventDefault();
+      uiHidden = !uiHidden; updateDebugBar(); updatePanelVisibility();
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+    }
+  });
+
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { paused = !paused; e.preventDefault(); updateDebugBar(); }
     else if (e.code === 'KeyR') t = 0;
