@@ -4,7 +4,7 @@
 //
 // できること：
 //   - ふわお（メカ）の移動・視点移動（本編と同じ操作感）
-//   - 工場長に近づいて話す（セリフは仮。CHIEF_LINES を書き換える）
+//   - 工場長に近づいて話す（話しかけるたびに操作をひとつずつ教えてくれる。セリフは仮。CHIEF_LESSONS を書き換える）
 //   - ジェットアタック練習用のヨゴレ（TUTORIAL_GERMS で高さ・位置を調整できる。本編と同じ体当たり演出：
 //     やられモーション・効果音・はね返り・画面の揺れ。しばらくすると再出現する）
 //   - パンの発射（弾数無限。ヨゴレに当てても「やられ」になる。遊び用の追加ルールで本編にはない）
@@ -61,11 +61,23 @@ const TUTORIAL_GERMS = [
 ];
 
 // ---- 工場長のセリフ（仮。あとで差し替える） ----
-const CHIEF_LINES = [
-  'おお、来たな。ここは練習用の白い世界だ。',
-  '自由に動いて、ジェットやパンの撃ち方を試してみるといい。',
-  '（セリフはあとで考える）',
+// 話しかけるたびに、ひとつずつ操作を教えてくれる（CHIEF_LESSONS を順番に）。
+// 教え終わったら CHIEF_IDLE_LINES をくり返す（何度でも話しかけられる）
+const CHIEF_LESSONS = [
+  ['おお、来たな。ここは練習用の白い世界だ。', '少しずつ操作を教えていこう。'],
+  ['WASD（スマホは画面の左側をドラッグ）で歩ける。Shiftを押しながらだと走るぞ。'],
+  ['マウス（スマホは画面の右側をドラッグ）でカメラを回せる。Vで一人称・三人称を切り替えられるぞ。'],
+  ['Spaceでジャンプ。空中でもう一度押し続けるとジェット噴射で飛べる。高いところのヨゴレにも届くはずだ。'],
+  ['ジェットで勢いよく飛んでいるときにヨゴレへぶつかると、体当たりで倒せる。やってみるといい。'],
+  ['Fキー（スマホは発射ボタン）でパンを撃てる。弾数は気にしなくていい、いくらでも撃てるからな。'],
+  ['一通り教えたな。あとは自由に動き回って、体に覚えさせてくれ。'],
 ];
+const CHIEF_IDLE_LINES = [
+  '調子はどうだ？　ジェットは空中でSpaceを押し続けるのがコツだぞ。',
+  '高いヨゴレには、ジェットで勢いをつけてぶつかるといい。',
+  '焦らず、できることから少しずつ試してみてくれ。',
+];
+let chiefLessonIndex = 0, chiefIdleIndex = 0;
 
 // ---- レンダラー・シーン（白い平面だけ。本編の空・霧・トゥーン演出はここでは使わない） ----
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -270,7 +282,7 @@ let audioCtx = null, germGoneBuf = null;
 function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  fetch('sounds/germ_gone.mp3').then((r) => r.arrayBuffer()).then((buf) => audioCtx.decodeAudioData(buf)).then((b) => { germGoneBuf = b; });
+  fetch('sounds/germ_gone.mp3').then((r) => r.arrayBuffer()).then((buf) => audioCtx.decodeAudioData(buf)).then((b) => { germGoneBuf = b; }).catch(() => {});
 }
 function playGermGoneSound() {
   if (!audioCtx || !germGoneBuf) return;
@@ -343,21 +355,29 @@ function chiefPlay(name) {
 const talkHintEl = document.getElementById('talkHint');
 const talkBoxEl = document.getElementById('talkBox');
 const talkLineEl = talkBoxEl.querySelector('.line');
-let talkActive = false, talkIndex = 0, nearChief = false;
+let talkActive = false, talkLines = null, talkIndex = 0, nearChief = false;
 function startTalk() {
   talkActive = true;
   talkIndex = 0;
+  // 教えていないレッスンが残っていれば次のひとつ、なければ雑談をくり返す
+  if (chiefLessonIndex < CHIEF_LESSONS.length) {
+    talkLines = CHIEF_LESSONS[chiefLessonIndex];
+  } else {
+    talkLines = [CHIEF_IDLE_LINES[chiefIdleIndex % CHIEF_IDLE_LINES.length]];
+    chiefIdleIndex++;
+  }
   talkBoxEl.classList.add('on');
   talkHintEl.classList.remove('on');
-  talkLineEl.textContent = CHIEF_LINES[0];
+  talkLineEl.textContent = talkLines[0];
   chiefPlay('Talk');
 }
 function advanceTalk() {
   talkIndex++;
-  if (talkIndex >= CHIEF_LINES.length) { endTalk(); return; }
-  talkLineEl.textContent = CHIEF_LINES[talkIndex];
+  if (talkIndex >= talkLines.length) { endTalk(); return; }
+  talkLineEl.textContent = talkLines[talkIndex];
 }
 function endTalk() {
+  if (talkLines === CHIEF_LESSONS[chiefLessonIndex]) chiefLessonIndex++;
   talkActive = false;
   talkBoxEl.classList.remove('on');
   chiefPlay('Idle');
