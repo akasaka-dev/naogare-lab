@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fuwao-3D 操作練習</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; touch-action: manipulation; }
+  canvas { display: block; touch-action: manipulation; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #3a2a1e; font-family: "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif; font-size: 15px; background: #fff; }
+
+  /* ---- 操作の説明（左上。常時表示。携帯では折りたたみ） ---- */
+  #legend { position: fixed; left: 10px; top: 10px; z-index: 5; color: #3a2a1e; background: rgba(255,255,255,0.78);
+    font: 13px/1.6 "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif; padding: 10px 14px; border-radius: 12px;
+    max-width: 260px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); }
+  #legend b { display: block; margin-bottom: 4px; }
+  body.touch #legend .pc-only { display: none; }
+  #legend .touch-only { display: none; }
+  body.touch #legend .touch-only { display: block; }
+
+  /* ---- 燃料ゲージ（右上） ---- */
+  #fuelBar { position: fixed; right: 12px; top: 12px; z-index: 5; width: 160px; height: 14px; border-radius: 7px;
+    background: rgba(0,0,0,0.15); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+  #fuelBar div { height: 100%; width: 0%; background: #e8973c; }
+
+  /* ---- 工場長との会話プロンプト・吹き出し ---- */
+  #talkHint { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 5;
+    color: #3a2a1e; background: rgba(255,255,255,0.85); padding: 8px 16px; border-radius: 999px;
+    font: 14px/1 "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif; display: none; }
+  #talkHint.on { display: block; }
+  #talkBox { position: fixed; left: 50%; bottom: 8%; transform: translateX(-50%); z-index: 6;
+    width: min(560px, calc(100vw - 48px)); background: #fffaf0; color: #3a2a1e; border-radius: 16px;
+    padding: 18px 22px; font: 16px/1.7 "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: none; text-align: left; cursor: pointer; }
+  #talkBox.on { display: block; }
+  #talkBox .name { font-weight: bold; color: #b5651d; margin-bottom: 6px; }
+  #talkBox .next { text-align: right; font-size: 12px; color: #9c8a73; margin-top: 8px; }
+
+  /* ---- スマホ用のタッチ操作（main.js の #touchUI をそのまま流用。練習に要らないボタンは隠す） ---- */
+  #touchUI { display: none; position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body.touch #touchUI { display: block; }
+  #touchUI .touch-area { position: absolute; inset: 0; }
+  #touchUI .joy-ring {
+    position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+    border: 3px solid rgba(60,45,30,0.55); box-sizing: border-box; display: none; pointer-events: none;
+  }
+  #touchUI .joy-ring.on { display: block; }
+  #touchUI .joy-knob {
+    position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    background: rgba(255,107,74,0.75);
+  }
+  #touchUI .btn {
+    position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+    color: #fff6e6; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    background: rgba(232,151,60,0.6); border: 2px solid rgba(255,246,230,0.7); box-sizing: border-box;
+  }
+  #touchUI .btn.down { background: rgba(255,107,74,0.85); transform: scale(0.94); }
+  #touchUI .btn-jump { width: 92px; height: 92px; font-size: 17px;
+    right: calc(18px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+  #touchUI .btn-fire { width: 72px; height: 72px; font-size: 16px;
+    right: calc(124px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+  #touchUI .btn-small { width: 44px; height: 44px; font-size: 12px; top: calc(12px + env(safe-area-inset-top));
+    background: rgba(30,20,12,0.4); border-color: rgba(255,246,230,0.5); }
+  #touchUI .btn-view { right: calc(64px + env(safe-area-inset-right)); }
+  /* 「前」（カメラをロボの正面へ）はジャンプの真上。親指ですぐ押せるように */
+  #touchUI .btn-front { top: auto; right: calc(42px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
+  /* この練習用ページでは出番がないボタン（本編の touch.js が要求するので DOM 自体は残す） */
+  #touchUI .btn-pause, #touchUI .btn-title, #touchUI .btn-time,
+  #touchUI .btn-fc-toggle, #touchUI .btn-fc-up, #touchUI .btn-fc-down { display: none !important; }
+</style>
+</head>
+<body>
+<div id="loading">読み込み中…</div>
+<div id="legend">
+  <b>ふわお3D 操作練習（白い世界）</b>
+  <div class="pc-only">
+    WASD：歩く / Shift：走る<br>
+    マウス：カメラ　ホイール：距離<br>
+    Space：ジャンプ（空中でもう一度押し続けるとジェット）<br>
+    F：パン発射（当たり判定の練習用）<br>
+    V：視点切替　C：正面へ<br>
+    工場長に近づいて E で話す
+  </div>
+  <div class="touch-only">
+    左ドラッグ：歩く　右ドラッグ：カメラ<br>
+    ジャンプ：空中でもう一度押し続けるとジェット<br>
+    発射：パンを撃つ　視点：切替　前：正面へ<br>
+    工場長をタップで話す
+  </div>
+</div>
+<div id="fuelBar"><div id="fuelFill"></div></div>
+<div id="talkHint" class="on">工場長に近づいて話す（E / タップ）</div>
+<div id="talkBox"><div class="name">工場長</div><div class="line"></div><div class="next">（クリック・タップで次へ）</div></div>
+<div id="touchUI">
+  <div class="touch-area"></div>
+  <div class="joy-ring"><div class="joy-knob"></div></div>
+  <div class="btn btn-fire">発射</div>
+  <div class="btn btn-jump">ジャンプ</div>
+  <div class="btn btn-small btn-front">前</div>
+  <div class="btn btn-small btn-view">視点</div>
+  <div class="btn btn-small btn-pause">II</div>
+  <div class="btn btn-small btn-title">↺</div>
+  <div class="btn btn-small btn-time">時</div>
+  <div class="btn btn-fc-toggle">FreeCam</div>
+  <div class="btn btn-fc-up">↑</div>
+  <div class="btn btn-fc-down">↓</div>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="tutorial.js"></script>
+</body>
+</html>
