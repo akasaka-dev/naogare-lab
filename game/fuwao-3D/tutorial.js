@@ -39,9 +39,6 @@ const RECOIL_SPEED = 4, RECOIL_DAMP = 8, RECOIL_DAMP_WATER = 3, RECOIL_SHAKE = 0
 const FIRE_KICK_PEAK = 1, FIRE_KICK_DECAY = 10;
 const LAND_TIME = 0.35, JET_END_TIME = 0.25;
 const STICK_RUN = 0.85;
-// 燃料：最初のタンクと同じ大きさ（本編の FUEL_MAX_START 相当）。チョコ・羽は練習ページには無いので常にこのまま
-const FUEL_MAX = 1 / 3;
-const FUEL_JET = 1 / 15, FUEL_REGEN = 1 / 30, FUEL_MIN_START = 0.02;
 const BREAD_SCALE = 2, BREAD_SPEED = 14, BREAD_LIFT = 0.8, BREAD_GRAVITY = 3, BREAD_MAX_FLIGHT = 6;
 const ROBOT_HEIGHT = 1.75, RADIUS = 0.4;
 const GERM_SCALE = 0.5;
@@ -267,9 +264,23 @@ function playGerm(g, name) {
   if (g.current && g.act[g.current]) g.act[g.current].crossFadeTo(next, 0.15, false);
   g.current = name;
 }
-const germGoneSound = new Audio('sounds/germ_gone.mp3');
-germGoneSound.volume = 0.7;
-function playGermGoneSound() { germGoneSound.cloneNode().play().catch(() => {}); }
+// 効果音：本編の playSfx と同じ仕組み（AudioContext + 事前デコード）。<audio> タグの自動再生制限に
+// 引っかからないよう、最初のキー入力・タップのときに読み込む（initAudio）
+let audioCtx = null, germGoneBuf = null;
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  fetch('sounds/germ_gone.mp3').then((r) => r.arrayBuffer()).then((buf) => audioCtx.decodeAudioData(buf)).then((b) => { germGoneBuf = b; });
+}
+function playGermGoneSound() {
+  if (!audioCtx || !germGoneBuf) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = germGoneBuf;
+  const g = audioCtx.createGain();
+  g.gain.value = 0.7;
+  src.connect(g).connect(audioCtx.destination);
+  src.start();
+}
 // ram が true のとき（ジェット体当たり）は、本編と同じ演出（やられアニメ・効果音・はね返り・画面の揺れ）を出す
 function hitGerm(g, ram) {
   if (g.state !== 'idle') return;
@@ -370,7 +381,6 @@ let spaceHeld = false, jumpLocked = false;
 let jetting = false, jetTime = 0, jetSpeed = 0, jetVel = new THREE.Vector3(), jetTilt = 0, jetEndTime = 1;
 let recoiled = false, recoilVel = new THREE.Vector3(), shake = 0, fireKick = 0;
 let firing = false;
-let fuel = FUEL_MAX;
 let walkWeight = 0, airWeight = 0, jetWeight = 0;
 const crosshair = null;
 
@@ -470,13 +480,12 @@ function updatePlayer(dt) {
   spaceHeld = space;
   if (!space) jumpLocked = false;
   if (onGround && !firing && space && !jumpLocked) { velY = JUMP_SPEED; onGround = false; }
-  else if (!onGround && spacePressed && !jetting && fuel > FUEL_MIN_START) { jetting = true; jetTime = 0; jetSpeed = moveSpeed; velY = Math.min(velY, JET_START_UP); }
+  else if (!onGround && spacePressed && !jetting) { jetting = true; jetTime = 0; jetSpeed = moveSpeed; velY = Math.min(velY, JET_START_UP); }
   if (jetting && !space) { jetting = false; jetEndTime = 0; }
 
   if (jetting) {
     jetTime += dt;
-    fuel = Math.max(0, fuel - FUEL_JET * dt);
-    if (fuel <= 0) jetting = false;
+    // 練習ページでは燃料は無限（本編の FUEL_JET 消費はしない）
     const t = THREE.MathUtils.smoothstep(jetTime, JET_RISE_DELAY, JET_RISE_DELAY + JET_RISE_TIME);
     const lift = t * JET_RISE_MAX * (jetSpeed / JET_SPEED);
     const climb = THREE.MathUtils.smoothstep(jetTime, JET_CLIMB_FROM, JET_CLIMB_FROM + JET_CLIMB_TIME) * JET_CLIMB_MAX * (jetSpeed / JET_SPEED);
@@ -489,7 +498,6 @@ function updatePlayer(dt) {
     jetTilt = 0;
     velY -= GRAVITY * dt;
     jetEndTime += dt;
-    if (onGround) fuel = Math.min(FUEL_MAX, fuel + FUEL_REGEN * dt);
   }
   feet.y += velY * dt;
 
@@ -577,6 +585,8 @@ function updateCamera() {
 }
 
 // ---- マウス・キーボード ----
+window.addEventListener('pointerdown', initAudio, { once: true });
+window.addEventListener('keydown', initAudio, { once: true });
 let dragging = false, downX = 0, downY = 0, downTime = 0;
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') return;

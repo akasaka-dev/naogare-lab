@@ -19,11 +19,6 @@
   #legend .touch-only { display: none; }
   body.touch #legend .touch-only { display: block; }
 
-  /* ---- 燃料ゲージ（右上） ---- */
-  #fuelBar { position: fixed; right: 12px; top: 12px; z-index: 5; width: 160px; height: 14px; border-radius: 7px;
-    background: rgba(0,0,0,0.15); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
-  #fuelBar div { height: 100%; width: 0%; background: #e8973c; }
-
   /* ---- 工場長との会話プロンプト・吹き出し ---- */
   #talkHint { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 5;
     color: #3a2a1e; background: rgba(255,255,255,0.85); padding: 8px 16px; border-radius: 999px;
@@ -89,7 +84,6 @@
     工場長をタップで話す
   </div>
 </div>
-<div id="fuelBar"><div id="fuelFill"></div></div>
 <div id="talkHint" class="on">工場長に近づいて話す（E / タップ）</div>
 <div id="talkBox"><div class="name">工場長</div><div class="line"></div><div class="next">（クリック・タップで次へ）</div></div>
 <div id="touchUI">
