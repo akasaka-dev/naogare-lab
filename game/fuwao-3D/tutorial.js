@@ -5,8 +5,9 @@
 // できること：
 //   - ふわお（メカ）の移動・視点移動（本編と同じ操作感）
 //   - 工場長に近づいて話す（セリフは仮。CHIEF_LINES を書き換える）
-//   - ジェットアタック練習用のヨゴレ（TUTORIAL_GERMS で高さ・位置を調整できる）
-//   - パンの発射（弾数無限。ヨゴレに当てると「やられ」モーションのあと再出現する）
+//   - ジェットアタック練習用のヨゴレ（TUTORIAL_GERMS で高さ・位置を調整できる。本編と同じ体当たり演出：
+//     やられモーション・効果音・はね返り・画面の揺れ。しばらくすると再出現する）
+//   - パンの発射（弾数無限。ヨゴレに当てても「やられ」になる。遊び用の追加ルールで本編にはない）
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -42,9 +43,14 @@ const STICK_RUN = 0.85;
 const FUEL_MAX = 1 / 3;
 const FUEL_JET = 1 / 15, FUEL_REGEN = 1 / 30, FUEL_MIN_START = 0.02;
 const BREAD_SCALE = 2, BREAD_SPEED = 14, BREAD_LIFT = 0.8, BREAD_GRAVITY = 3, BREAD_MAX_FLIGHT = 6;
+const ROBOT_HEIGHT = 1.75, RADIUS = 0.4;
 const GERM_SCALE = 0.5;
 const GERM_HIT_RADIUS = 1.3;   // パンとヨゴレの中心が、だいたいこれより近ければ当たり（練習用なので当てやすめ）
 const GERM_RESPAWN = 2.2;      // 「やられ」のあと、また練習できるようになるまで（秒）
+// ジェット体当たり（本編と同じ値。これより速く飛んでいるときに、ロボの体とヨゴレが触れると倒せる）
+const RAM_MIN_SPEED = 7;
+const GERM_HIT = 1.0 * GERM_SCALE, GERM_HIT_BELOW = 1.2 * GERM_SCALE, GERM_HIT_ABOVE = 1.5 * GERM_SCALE;
+const GERM_BOUNCE = 6;
 const TALK_RANGE = 2.6;        // 工場長からこの距離まで近づくと「話す」が出せる
 
 // ---- ジェットアタック練習用のヨゴレ：ここを書き換えれば位置・高さを自由に調整できる ----
@@ -261,14 +267,35 @@ function playGerm(g, name) {
   if (g.current && g.act[g.current]) g.act[g.current].crossFadeTo(next, 0.15, false);
   g.current = name;
 }
-function hitGerm(g) {
+const germGoneSound = new Audio('sounds/germ_gone.mp3');
+germGoneSound.volume = 0.7;
+function playGermGoneSound() { germGoneSound.cloneNode().play().catch(() => {}); }
+// ram が true のとき（ジェット体当たり）は、本編と同じ演出（やられアニメ・効果音・はね返り・画面の揺れ）を出す
+function hitGerm(g, ram) {
+  if (g.state !== 'idle') return;
   g.state = 'hit';
   g.respawnT = GERM_RESPAWN;
   playGerm(g, g.act.defeat ? 'defeat' : g.current);
+  playGermGoneSound();
+  if (ram) {
+    jetting = false;
+    jetEndTime = 0;
+    jetSpeed = 0;
+    const away = new THREE.Vector3(feet.x - g.hitPoint.x, 0, feet.z - g.hitPoint.z);
+    if (away.lengthSq() < 1e-4) away.set(-Math.sin(heading), 0, -Math.cos(heading));
+    jetVel.copy(away.normalize()).multiplyScalar(GERM_BOUNCE);
+    velY = Math.max(velY, 3);
+    shake = Math.max(shake, 1);
+  }
 }
 function updateGerms(dt) {
   for (const g of germs) {
     g.mixer.update(dt);
+    if (g.state === 'idle' && jetVel.length() > RAM_MIN_SPEED) {
+      const dy = g.hitPoint.y - feet.y;
+      const dist = Math.hypot(g.hitPoint.x - feet.x, g.hitPoint.z - feet.z);
+      if (dy > -GERM_HIT_BELOW && dy < ROBOT_HEIGHT + GERM_HIT_ABOVE && dist < GERM_HIT + RADIUS) hitGerm(g, true);
+    }
     if (g.state === 'hit') {
       g.respawnT -= dt;
       if (g.respawnT <= 0) { g.state = 'idle'; playGerm(g, g.act.idle ? 'idle' : g.current); }
