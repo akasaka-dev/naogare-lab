@@ -91,12 +91,17 @@
   #meters.show .meter-town, #meters.show .meter-area, #meters.show .meter-helps { animation: meter-in 0.35s ease-out; }
   @keyframes meter-in { from { opacity: 0; } }
   body.talking #meters, body.opening #meters, body.visiting #meters { display: none; }
-  body.touch #meters { top: calc(64px + env(safe-area-inset-top)); }
+  /* スマホは右上に時・視点・BGM・効果音が並ぶので、ぶつからないようにそのぶんだけ幅をせまくする（上のすき間は作らない） */
+  body.touch #meters { max-width: 142px; padding: 6px 8px 7px; }
   #meters .meter { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1.2; }
   #meters .meter + .meter, #meters .meter-area + .meter { margin-top: 5px; }
   #meters .label { flex: none; width: 3.4em; }
   #meters .meter-town .label { width: auto; }
   #meters .bar { position: relative; flex: none; width: 70px; height: 11px; border: 1.8px solid #3a2a1e; border-radius: 7px 5px 6px 8px; background: #e9dcc6; overflow: hidden; }
+  body.touch #meters .meter { gap: 5px; font-size: 11px; }
+  body.touch #meters .label { width: 3.2em; white-space: nowrap; }
+  body.touch #meters .bar { width: 44px; height: 9px; }
+  body.touch #meters .num { width: 2.2em; font-size: 11px; }
   #meters .fill { display: block; height: 100%; transform-origin: left; transition: transform 0.25s; }
   #meters .meter-town .fill { background: #7cbf5a; }
   #meters .meter-fuel .fill { background: #f08a3c; }
