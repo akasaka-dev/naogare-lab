@@ -79,20 +79,28 @@
   #hud { position: fixed; left: 12px; bottom: 10px; color: rgba(255,255,255,0.75); font-size: 12px; pointer-events: none; text-shadow: 0 1px 2px #000; }
   canvas { touch-action: none; }
 
-  /* ---- 進行度のメーター（町の復興度・燃料・からだ）。紙に手描きしたような枠。バー自体を短くして、常に左上にまとまるようにする ---- */
+  /* ---- 進行度のメーター（町の復興度・燃料・からだ）。燃料・からだはいつも出すのでウィンドウにせず、バーだけを置く。
+     止まって少したったとき（main.js の METERS_IDLE）だけ、紙に手描きしたような枠のウィンドウに広がり、町の復興度・区画・助けを呼ぶ声も出す ---- */
   #meters { display: none; position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top));
-    max-width: min(230px, calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 8px 12px 9px; box-sizing: border-box; pointer-events: none; user-select: none;
-    background: rgba(255, 250, 240, 0.88); border: 2.4px solid #3a2a1e; border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.25); font-family: "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif; color: #3a2a1e; }
+    max-width: min(230px, calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 3px 2px; box-sizing: border-box; pointer-events: none; user-select: none;
+    background: transparent; border: 2.4px solid transparent; border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px; box-shadow: none;
+    font-family: "Klee One", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif; color: #3a2a1e;
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s, padding 0.2s; }
   body.playing #meters { display: block; }
+  /* ふだんウィンドウの枠がないぶん、バーの外の文字が景色に埋もれないよう白いふちどりをつける */
+  #meters .label, #meters .num { text-shadow: 0 0 3px #fff8ec, 0 0 3px #fff8ec, 0 0 3px #fff8ec; }
+  #meters.show { padding: 8px 12px 9px; background: rgba(255, 250, 240, 0.88); border-color: #3a2a1e; box-shadow: 0 3px 8px rgba(0,0,0,0.25); }
   /* 燃料とからだはいつも出す。町の復興度・区画・助けを呼ぶ声は、止まって少したったときだけ（main.js の METERS_IDLE） */
   #meters:not(.show) .meter-town, #meters:not(.show) .meter-area, #meters:not(.show) .meter-helps { display: none; }
   #meters .meter + .meter.meter-town { margin-top: 8px; padding-top: 6px; border-top: 1.5px dashed #b9a88f; }
   #meters.show .meter-town, #meters.show .meter-area, #meters.show .meter-helps { animation: meter-in 0.35s ease-out; }
   @keyframes meter-in { from { opacity: 0; } }
   body.talking #meters, body.opening #meters, body.visiting #meters { display: none; }
-  /* スマホは右上に時・視点・BGM・効果音が並ぶので、ぶつからないようにそのぶんだけ幅をせまくする（上のすき間は作らない） */
-  body.touch #meters { max-width: 142px; padding: 6px 8px 7px; }
+  /* スマホは右上に時・視点・BGM・効果音が並ぶので、常時表示のバーはぶつからないようせまくする。
+     止まって窓に広がるときは、そのボタン列を避けて少し下にずらし、元の大きさに戻す */
+  body.touch #meters { max-width: 142px; }
+  body.touch #meters.show { max-width: min(230px, calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    top: calc(60px + env(safe-area-inset-top)); }
   #meters .meter { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1.2; }
   #meters .meter + .meter, #meters .meter-area + .meter { margin-top: 5px; }
   #meters .label { flex: none; width: 3.4em; }
@@ -102,6 +110,11 @@
   body.touch #meters .label { width: 3.2em; white-space: nowrap; }
   body.touch #meters .bar { width: 44px; height: 9px; }
   body.touch #meters .num { width: 2.2em; font-size: 11px; }
+  /* 窓に広がったときは、元の大きさのバーに戻す */
+  body.touch #meters.show .meter { gap: 7px; font-size: 13px; }
+  body.touch #meters.show .label { width: 3.4em; }
+  body.touch #meters.show .bar { width: 70px; height: 11px; }
+  body.touch #meters.show .num { width: 2.6em; font-size: 13px; }
   #meters .fill { display: block; height: 100%; transform-origin: left; transition: transform 0.25s; }
   #meters .meter-town .fill { background: #7cbf5a; }
   #meters .meter-fuel .fill { background: #f08a3c; }
