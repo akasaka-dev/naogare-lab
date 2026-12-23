@@ -168,11 +168,16 @@
     right: calc(124px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
   #touchUI .btn-small { width: 44px; height: 44px; font-size: 12px; top: calc(12px + env(safe-area-inset-top));
     background: rgba(30,20,12,0.4); border-color: rgba(255,246,230,0.5); }
-  #touchUI .btn-pause { right: calc(12px + env(safe-area-inset-right)); }
-  #touchUI .btn-title { right: calc(64px + env(safe-area-inset-right)); font-size: 20px; }
   #touchUI .btn-title.confirm { background: rgba(192,57,43,0.75); }
   #touchUI .btn-view { right: calc(116px + env(safe-area-inset-right)); }
   #touchUI .btn-time { right: calc(168px + env(safe-area-inset-right)); }
+  /* 普段つかわないボタン（一時停止・タイトルに戻る・効果）は、止まって少したったとき（メーターが開く）だけ、
+     そのメーターのすぐ下に出す（本編の METERS_IDLE。main.js が --meters-bottom を更新する） */
+  #touchUI .btn-idle { display: none; right: auto; left: calc(12px + env(safe-area-inset-left));
+    top: var(--meters-bottom, 160px); margin-top: 8px; font-size: 11px; }
+  body.touch.meters-show #touchUI .btn-idle { display: flex; }
+  #touchUI .btn-title { left: calc(60px + env(safe-area-inset-left)); font-size: 20px; }
+  #touchUI .btn-effect { left: calc(108px + env(safe-area-inset-left)); }
   /* 「前」（カメラをロボの正面へ）はジャンプの真上。親指ですぐ押せるように */
   #touchUI .btn-front { top: auto; right: calc(42px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
   /* ?debug 専用：自由カメラ（スクリーンショット・紹介ビデオ撮影用）をスマホからも操作するためのボタン。通常プレイには出さない */
@@ -207,7 +212,7 @@
   body.opening #touchUI .btn, body.opening #touchUI .joy-ring, body.opening #hud, body.opening #crosshair { display: none !important; }
   /* BGM と効果音の入・切（右上。パソコンでは M / K キーでも）。切っているときは斜線を引いてうすくする */
   #sound { position: fixed; z-index: 8; display: flex; gap: 6px; right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
-  body.touch #sound { top: calc(64px + env(safe-area-inset-top)); gap: 8px; }
+  body.touch #sound { top: calc(12px + env(safe-area-inset-top)); gap: 8px; }
   #sound button { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer; touch-action: none;
     display: flex; align-items: center; justify-content: center; color: #fff6e6;
     background: rgba(30,20,12,0.4); border: 2px solid rgba(255,246,230,0.5); box-sizing: border-box; }
@@ -432,8 +437,9 @@
   <div class="btn btn-small btn-front">前</div>
   <div class="btn btn-small btn-time">時</div>
   <div class="btn btn-small btn-view">視点</div>
-  <div class="btn btn-small btn-title" aria-label="タイトルに戻る">↺</div>
-  <div class="btn btn-small btn-pause">II</div>
+  <div class="btn btn-small btn-idle btn-title" aria-label="タイトルに戻る">↺</div>
+  <div class="btn btn-small btn-idle btn-pause">II</div>
+  <div class="btn btn-small btn-idle btn-effect" aria-label="見た目の効果を切り替え">効果</div>
   <div class="btn btn-fc-toggle">FreeCam</div>
   <div class="btn btn-fc-up">↑</div>
   <div class="btn btn-fc-down">↓</div>

@@ -4422,7 +4422,11 @@ function updateProgress(dt, active) {
   // 止まって少したったときだけ、町の復興度などを出す（歩く・走る・跳ぶ・噴射・発射の間は燃料とからだだけ）
   const still = active && !knockout && onGround && !jetting && !firing && moveSpeed < 0.2;
   stillTime = still ? stillTime + dt : 0;
-  metersEl.classList.toggle('show', stillTime > METERS_IDLE);
+  const showMeters = stillTime > METERS_IDLE;
+  metersEl.classList.toggle('show', showMeters);
+  // 普段使わないボタン（一時停止・タイトルに戻る・効果）は、このメーターが開いているときだけ、その下に出す
+  document.body.classList.toggle('meters-show', showMeters);
+  if (showMeters) document.documentElement.style.setProperty('--meters-bottom', `${metersEl.getBoundingClientRect().bottom}px`);
   drawMeters();
 }
 let drawnMeters = '';
@@ -6652,6 +6656,7 @@ const touch = createTouchControls({
   respawn: () => { releaseAll(); requestManualRespawn(); },   // 押しっぱなしで残ったときも「戻る」で直る
   title: () => goTitle(),
   pause: () => pause(),
+  effect: () => style.toggle(),
   isPlaying: () => playing,
   fcToggle: () => toggleFreeCam(),
 });
