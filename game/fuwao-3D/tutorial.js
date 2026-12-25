@@ -650,6 +650,7 @@ const touch = createTouchControls({
   respawn: () => respawnPlayer(),
   pause: () => {},
   title: () => {},
+  effect: () => {},
   isPlaying: () => true,
 });
 

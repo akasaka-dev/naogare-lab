@@ -62,7 +62,7 @@
   /* 「前」（カメラをロボの正面へ）はジャンプの真上。親指ですぐ押せるように */
   #touchUI .btn-front { top: auto; right: calc(42px + env(safe-area-inset-right)); bottom: calc(128px + env(safe-area-inset-bottom)); }
   /* この練習用ページでは出番がないボタン（本編の touch.js が要求するので DOM 自体は残す） */
-  #touchUI .btn-pause, #touchUI .btn-title, #touchUI .btn-time,
+  #touchUI .btn-pause, #touchUI .btn-title, #touchUI .btn-time, #touchUI .btn-effect,
   #touchUI .btn-fc-toggle, #touchUI .btn-fc-up, #touchUI .btn-fc-down { display: none !important; }
 </style>
 </head>
@@ -97,6 +97,7 @@
   <div class="btn btn-small btn-pause">II</div>
   <div class="btn btn-small btn-title">↺</div>
   <div class="btn btn-small btn-time">時</div>
+  <div class="btn btn-small btn-effect">効果</div>
   <div class="btn btn-fc-toggle">FreeCam</div>
   <div class="btn btn-fc-up">↑</div>
   <div class="btn btn-fc-down">↓</div>
