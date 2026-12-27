@@ -6518,7 +6518,9 @@ overlay.addEventListener('click', () => {
 });
 function enterPlay() {
   initAudio();
-  if (dragLook) { play(); return; }
+  // タッチ端末ではポインターロックは使わない（マウスがないのに固定されてしまうと、
+  // 端末によってはタッチの座標がおかしくなる＝スティックが固まる不具合につながるため）
+  if (dragLook || IS_TOUCH_DEVICE) { dragLook = true; play(); return; }
   try { document.body.requestPointerLock()?.catch?.(() => {}); } catch { /* 非対応 */ }
   setTimeout(() => {
     if (document.pointerLockElement) return;
