@@ -6669,8 +6669,14 @@ function releaseAll() { keys.clear(); touch.reset(); }
 window.addEventListener('blur', releaseAll);
 window.addEventListener('focus', releaseAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
-// 右クリックや長押しのメニューが開くと、その間に離したキーが届かない（blur も起きない）
-window.addEventListener('contextmenu', (e) => { if (playing || IS_TOUCH_DEVICE) e.preventDefault(); releaseAll(); });
+// 右クリックや長押しのメニューが開くと、その間に離したキーが届かない（blur も起きない）。
+// スマホでは長押し（ジェット飛行など）のたびにこのイベント自体は飛んでくるが、
+// preventDefault でメニューを止められていれば操作は途切れていないので releaseAll は不要
+// （呼ぶと、押しっぱなしのジャンプ＝ジェット飛行が長押し判定のたびに強制解除されてしまう）
+window.addEventListener('contextmenu', (e) => {
+  if (playing || IS_TOUCH_DEVICE) { e.preventDefault(); return; }
+  releaseAll();
+});
 // スマホのブラウザの拡大（ピンチ・ダブルタップ）と文字の選択を止める。iOS の Safari は viewport の
 // user-scalable=no を無視するので、ジェスチャーのイベントも止める（操作は pointer イベントなので影響しない）
 for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'selectstart']) {
