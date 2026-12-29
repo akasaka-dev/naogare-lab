@@ -54,6 +54,10 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   const area = root.querySelector('.touch-area');
   area.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !isPlaying()) return;
+    // iPhone はここで preventDefault しないと、素早い2回タップを「ズームのダブルタップ」と
+    // 判定しようとして、2回目の指の反応が遅れたり来なかったりする（タップボタンは元から
+    // preventDefault していて平気だったが、エリアの方は touch-action だけに頼っていた）
+    e.preventDefault();
     if (pendingTap && performance.now() - pendingTap.t < DOUBLE_TAP_MS
       && Math.hypot(e.clientX - pendingTap.x, e.clientY - pendingTap.y) < DOUBLE_TAP_DIST) {
       clearTimeout(pendingTapTimer);
