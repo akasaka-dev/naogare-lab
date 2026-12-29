@@ -3762,7 +3762,7 @@ function collideBoss(dt) {
 const GERM_SPEED = 1.1;        // 跳ねて進む速さ（m/秒）
 const GERM_DROP = 1.5;         // これより低い段差へは降りない（川の岸から川へ落ちないように）
 const GERM_SEE = 25;           // この距離の町人をねらう
-const GERM_HOVER = 0.25;       // 地面よりこの高さ浮いて進む（当てやすくするため）
+const GERM_HOVER = 0.45;       // 地面よりこの高さ浮いて進む（当てやすくするため）
 // まっすぐ進めなければ、この角度ぶん左右へそらして試す（0 ＝まっすぐ。ずっと壁や段差の手前で止まらないように）
 const GERM_TRY_ANGLES = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI * 3 / 4, -Math.PI * 3 / 4, Math.PI];
 // 体の中心の高さ（GM_Body_Pivot）と体の半径（GM_Hurt_Body の radius）はモデルから読む。下は読めなかったときの値
