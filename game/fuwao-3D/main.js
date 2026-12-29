@@ -4293,6 +4293,7 @@ function updateHelps(dt, active) {
   const bob = Math.sin(performance.now() / 1000 * 4) * 0.06;
   for (const h of helps) {
     const g = helpTarget(h);
+    h.targetGerm = g;   // レーダーで、矢印が指しているヨゴレの点を同じ色にするため
     h.arrow.visible = !NO_MARK && active && !inMovie() && !!g;
     // アイコン：出たときにぽんと大きくなって、あとはゆっくり上下する
     h.t += dt;
@@ -4313,11 +4314,14 @@ function updateHelps(dt, active) {
     const flat = Math.hypot(_hd.x, _hd.z) || 1;
     h.arrow.position.set(_ha.x + _hd.x / flat * ARROW_RING, _ha.y + bob, _ha.z + _hd.z / flat * ARROW_RING);
     h.arrow.quaternion.setFromUnitVectors(_hy, _hd);
+    // レーダー表示用：ふわおから見た水平方向（main.js の heading と同じ sin/cos の向き）
+    h.dirX = _hd.x / flat; h.dirZ = _hd.z / flat;
   }
   // 矢印がいくつも出るとうるさいので、いちばん近いヨゴレへの矢印だけ出す
   let near = null;
   for (const h of helps) if (h.arrow.visible && (!near || h.dist < near.dist)) near = h;
   for (const h of helps) if (h !== near) h.arrow.visible = false;
+  drawRadar(near);
 }
 
 function useFuel(amount) { fuel = Math.max(0, fuel - amount); }
@@ -4433,8 +4437,7 @@ let drawnMeters = '';
 function drawMeters() {
   const here = areaAt(feet.x, feet.z);
   const town = townProgress();
-  const helpText = helps.map((h) => `${h.slot}:${h.area}:${Math.round((h.dist || 0) / 5) * 5}`).join(',');
-  const key = `${town.toFixed(3)}|${fuel.toFixed(3)}|${fuelMax}|${body.toFixed(3)}|${here}|${here >= 0 ? areaProgress(here).toFixed(3) : ''}|${refilling}|${helpText}|${fuwaoNo}`;
+  const key = `${town.toFixed(3)}|${fuel.toFixed(3)}|${fuelMax}|${body.toFixed(3)}|${here}|${here >= 0 ? areaProgress(here).toFixed(3) : ''}|${refilling}|${fuwaoNo}`;
   if (key === drawnMeters) return;
   drawnMeters = key;
   const set = (name, v) => { metersEl.querySelector(`.meter-${name} .fill`).style.transform = `scaleX(${v})`; };
@@ -4456,16 +4459,33 @@ function drawMeters() {
     const todo = [left && `ヨゴレ あと${left}`, hungry && `おなかをすかせた人 ${hungry}`].filter(Boolean).join('・');
     areaEl.textContent = g.done ? `${name}：元どおり` : `${name}：${Math.round(areaProgress(here) * 100)}%${todo ? `（${todo}）` : ''}`;
   } else areaEl.textContent = '';
-  // 助けを呼んでいる区画（矢印と同じ色の印と、だいたいの距離）
-  const helpsEl = metersEl.querySelector('.meter-helps');
-  helpsEl.replaceChildren(...helps.map((h) => {
-    const row = document.createElement('div');
-    const dot = document.createElement('span');
-    dot.className = 'dot';
-    dot.style.background = `#${HELP_COLORS[h.slot].toString(16).padStart(6, '0')}`;
-    row.append(dot, `${AREA_NAMES[ruinAreas[h.area].name]}　${Math.round((h.dist || 0) / 5) * 5}m`);
-    return row;
-  }));
+}
+// ヨゴレの位置：助けを呼んでいる区画は 3D の矢印・頭上アイコンで既にわかるので、レーダーには
+// 出さず、ヨゴレ自体の位置だけを自分から見た方向と距離（画面の中心＝自分からの相対角度）で
+// 示す。見た目が変わる（向きを振り向く・近づく）たびに動かしたいので、drawMeters とは別に
+// 毎フレーム呼ぶ
+const RADAR_RANGE = 60;    // これより遠いときは、レーダーの端に張り付かせる（m）
+const RADAR_R = 26;        // レーダーの中心からの最大距離（px）
+function drawRadar(near) {
+  const live = germs.filter((g) => !germGone(g));
+  metersEl.querySelector('.meter-helps').classList.toggle('none', live.length === 0);
+  // 3D の矢印が今指しているヨゴレは、レーダーでも同じ色にして見分けやすくする
+  const hiGerm = near?.targetGerm, hiColor = near ? `#${HELP_COLORS[near.slot].toString(16).padStart(6, '0')}` : null;
+  // 「上」はふわお自身の向き（heading）。カメラは見回している間だけ動く別物なので、
+  // カメラ基準にするとふわおの向きが変わっていないのにレーダーだけ回ってしまう
+  const germDots = live.map((g) => {
+    const dx = g.root.position.x - feet.x, dz = g.root.position.z - feet.z;
+    const dist = Math.hypot(dx, dz);
+    const angle = Math.atan2(dx, dz) - heading;
+    const r = Math.min(1, dist / RADAR_RANGE) * RADAR_R;
+    const dot = document.createElement('div');
+    dot.className = 'radar-germ';
+    dot.style.left = `${34 + Math.sin(angle) * r}px`;
+    dot.style.top = `${34 - Math.cos(angle) * r}px`;
+    if (g === hiGerm) dot.style.background = hiColor;
+    return dot;
+  });
+  metersEl.querySelector('.radar-germs').replaceChildren(...germDots);
 }
 
 // ---- ふわふわパン（発射の弾） ----
