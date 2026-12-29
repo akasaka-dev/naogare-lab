@@ -6,6 +6,8 @@ const JOY_RADIUS = 56;     // スティックの輪の半径（px）
 const JOY_DEADZONE = 0.15; // これより小さい倒し方は無視
 const LOOK_SENS = 0.006;   // カメラを回す速さ（rad/px）
 const MOVE_AREA = 0.45;    // 画面の左からこの割合までがスティック
+const DOUBLE_TAP_MS = 280;  // この時間内にもう一度タップしたらダブルタップ扱い
+const DOUBLE_TAP_DIST = 30; // ダブルタップとみなす、1回目のタップ位置からの距離（px）
 
 // 指が要素の外へ出ても追いかけられるようにする（できない環境では何もしない）
 function capture(el, id) {
@@ -23,6 +25,10 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   let lookId = null, lookX = 0, lookY = 0;
   // 指を置いた場所と時刻。ほとんど動かさずにすぐ離したらタップ（人と話す）
   const downs = new Map();
+  // 移動エリアを片手で操作していても、ジャンプ・ジェットができるように：
+  // 素早く2回タップ＝ジャンプ、2回目を押さえ続けたらジェット（PC・.btn-jump と同じ Space 長押し）
+  let jumpId = null;
+  let pendingTap = null, pendingTapTimer = null;
 
   // 一度でも指で触ったらタッチ操作を出す（最初から出すのは指で操作する端末だけ）
   if (window.matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -48,6 +54,13 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   const area = root.querySelector('.touch-area');
   area.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !isPlaying()) return;
+    if (pendingTap && performance.now() - pendingTap.t < DOUBLE_TAP_MS
+      && Math.hypot(e.clientX - pendingTap.x, e.clientY - pendingTap.y) < DOUBLE_TAP_DIST) {
+      clearTimeout(pendingTapTimer);
+      pendingTap = null;
+      jumpId = e.pointerId;
+      press('Space');
+    }
     if (e.clientX < window.innerWidth * MOVE_AREA && stickId === null) {
       stickId = e.pointerId;
       stickX = e.clientX; stickY = e.clientY;
@@ -73,11 +86,19 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   area.addEventListener('pointerup', (e) => {
     const d = downs.get(e.pointerId);
     downs.delete(e.pointerId);
-    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && performance.now() - d.t < 350) tap(e.clientX, e.clientY);
+    if (e.pointerId === jumpId) return;   // ジャンプ・ジェットを離したしぐさで、話したことにはしない
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && performance.now() - d.t < 350) {
+      // すぐにはタップ（話す）にせず、ダブルタップ＝ジャンプが続くか少し待ってから確定する
+      const px = e.clientX, py = e.clientY, pt = performance.now();
+      pendingTap = { x: px, y: py, t: pt };
+      clearTimeout(pendingTapTimer);
+      pendingTapTimer = setTimeout(() => { pendingTap = null; tap(px, py); }, DOUBLE_TAP_MS);
+    }
   });
   const up = (e) => {
     if (e.pointerId === stickId) endStick();
     if (e.pointerId === lookId) lookId = null;
+    if (e.pointerId === jumpId) { jumpId = null; release('Space'); }
   };
   area.addEventListener('pointerup', up);
   area.addEventListener('pointercancel', up);
@@ -139,6 +160,9 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
     endStick();
     lookId = null;
     downs.clear();
+    if (jumpId !== null) { jumpId = null; release('Space'); }
+    clearTimeout(pendingTapTimer);
+    pendingTap = null;
     holdOffs.forEach((off) => off());
     root.querySelectorAll('.down').forEach((b) => b.classList.remove('down'));
   }
@@ -151,7 +175,7 @@ export function createTouchControls({ press, release, fire, look, tap, recenter,
   window.addEventListener('touchcancel', noFingers, true);
   // 新しく触った指がその時点で唯一の指なのに、まだ何かを押している扱いなら、それは離し損ねたもの
   window.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' && e.isPrimary && (stickId !== null || lookId !== null || root.querySelector('.down'))) reset();
+    if (e.pointerType === 'touch' && e.isPrimary && (stickId !== null || lookId !== null || jumpId !== null || root.querySelector('.down'))) reset();
   }, true);
 
   return { stick, reset };
