@@ -16,7 +16,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch
 const W=400,H=680,cv=document.getElementById('c'),main=cv.getContext('2d');
 let g=main;
 const load=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i;};
-const art=load('hero_cut'), pullArt=load('pull'), gotArt=load('got');
+const art=load('hero_cut'), pullArt=load('pull'), gotArt=load('got'), hurtArt=load('hurt');
 const ready=i=>i.complete&&i.naturalWidth>0;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // ---------- 掲げた全身の絵の表情（face-sample.html と同じ） ----------
@@ -146,11 +146,64 @@ function crater(cx,y,w,d,burst){
   for(let i=0;i<10;i++){const m=i/10*6.283+.2;stone(cx+Math.cos(m)*w*.54,y+d*.34+Math.sin(m)*d*.44,w*(.035+rn(i+60)*.04),d*(.07+rn(i+70)*.08),i*23+500,'#d9d6cf');}   // ふちの岩
   for(let i=0;i<16;i++){const t=.25+burst*.75,x=cx+(rn(i+80)-.5)*w*(.8+t),yy=y-rn(i+90)*d*1.9*t;stone(x,yy,2+rn(i+95)*w*.03,2+rn(i+99)*w*.026,i*31+700,'#d9d6cf');}
 }
-function tower(x,y,h){const w=h*.28;sk([[x-w/2,y],[x-w*.12,y-h*.6],[x,y-h]],1.2,11,false,.6);sk([[x+w/2,y],[x+w*.12,y-h*.6],[x,y-h]],1.2,13,false,.6);
-  for(let i=1;i<9;i++){const t=i/10,a=w/2*(1-t*1.35);if(a>0){sk([[x-a,y-h*t],[x+a,y-h*t]],.8,i,false,.4);sk([[x-a,y-h*t],[x+a*.7,y-h*(t+.1)]],.5,i+9,false,.3);}}}
-function fuji(x,y,h){const p=[[x-h*1.7,y],[x-h*.3,y-h*.95],[x-h*.12,y-h],[x+h*.02,y-h*.94],[x+h*.18,y-h],[x+h*.34,y-h*.93],[x+h*1.7,y]];
-  trace(p);g.fillStyle='#dedbd4';g.fill();hatch(p,4,.35);const cap=[p[1],p[2],p[3],p[4],p[5],[x+h*.45,y-h*.72],[x+h*.2,y-h*.8],[x,y-h*.66],[x-h*.2,y-h*.8],[x-h*.45,y-h*.72]];
-  trace(cap);g.fillStyle='#fff';g.fill();sk(cap,1,21,true,.6);sk(p,1.4,23,false,.8);}
+// 東京タワー：反った脚、足元のアーチと建物、二つの展望台、鉄骨の筋交い、赤白の塗り分け、アンテナ
+function tower(x,y,h){
+  const lw=Math.max(.5,Math.min(1.8,h/230)), j=Math.min(1,h/300);
+  const half=t=>h*(.011+.19*Math.pow(Math.max(0,1-t/.86),2.1)+.022*Math.max(0,1-t/.86));    // 高さ t(0〜1) の半幅
+  const P=(t,k)=>[x+half(t)*k,y-h*t];
+  const side=k=>Array.from({length:25},(_,i)=>P(i/24*.86,k));
+  const body=[...side(-1),...side(1).reverse()];
+  trace(body);g.fillStyle=PAPER;g.fill();
+  for(let b=0;b<7;b+=2){const a=b/7*.86,c=(b+1)/7*.86;trace([P(a,-1),P(c,-1),P(c,1),P(a,1)]);g.fillStyle='rgba(216,57,31,.34)';g.fill();}   // 赤の帯
+  for(const k of [-1,1]) sk(side(k),lw*1.6,k+11,false,j*.8);
+  for(const k of [-.45,.45]) sk(side(k),lw*.8,k*10+31,false,j*.5);
+  let t=.09,n=0;
+  while(t<.84){const next=Math.min(.84,t+Math.max(.022,half(t)*2/h*.55));       // 上ほど細かい筋交い
+    for(const [a,c] of [[-1,-.45],[-.45,.45],[.45,1]]){sk([P(t,a),P(next,c)],lw*.6,n++,false,j*.3);sk([P(t,c),P(next,a)],lw*.6,n++,false,j*.3);}
+    sk([P(next,-1),P(next,1)],lw*.8,n++,false,j*.3);t=next;}
+  const arch=Array.from({length:17},(_,i)=>{const m=Math.PI*(1-i/16);return [x+Math.cos(m)*half(0)*.66,y-Math.sin(m)*h*.085];});   // 足元のアーチ
+  trace(arch);g.fillStyle=PAPER;g.fill();sk(arch,lw*1.4,51,false,j*.5);sk(arch.map(([a,b])=>[x+(a-x)*1.12,b-h*.012]),lw*.7,53,false,j*.4);
+  const box=(t0,t1,w,seed)=>{const q=[[x-w,y-h*t1],[x+w,y-h*t1],[x+w*.86,y-h*t0],[x-w*.86,y-h*t0]];trace(q);g.fillStyle='#fff';g.fill();
+    hatch([[x+w*.3,y-h*t1],[x+w,y-h*t1],[x+w*.86,y-h*t0],[x+w*.3,y-h*t0]],2.6,.6);sk(q,lw*1.4,seed,true,j*.4);
+    for(let i=-4;i<=4;i++) sk([[x+w*i/5,y-h*(t0+(t1-t0)*.3)],[x+w*i/5,y-h*(t0+(t1-t0)*.75)]],lw*.7,seed+i,false,0);
+    sk([[x-w,y-h*(t0+t1)/2],[x+w,y-h*(t0+t1)/2]],lw*.6,seed+20,false,j*.2);};
+  box(.405,.46,h*.085,61);              // 大展望台
+  box(.745,.775,h*.038,91);             // 特別展望台
+  for(const [a,c,w] of [[.86,.91,.009],[.91,.96,.006],[.96,1,.0025]]){                 // アンテナ
+    const q=[[x-h*w,y-h*a],[x-h*w,y-h*c],[x+h*w,y-h*c],[x+h*w,y-h*a]];trace(q);g.fillStyle=a>.9&&a<.95?'rgba(216,57,31,.34)':'#fff';g.fill();sk(q,lw*.8,a*100,true,j*.3);
+    for(let i=1;i<5;i++) sk([[x-h*w*1.7,y-h*(a+(c-a)*i/5)],[x+h*w*1.7,y-h*(a+(c-a)*i/5)]],lw*.5,i+a*50,false,0);}
+  const f=[[x-half(0)*.72,y-h*.04],[x+half(0)*.72,y-h*.04],[x+half(0)*.72,y],[x-half(0)*.72,y]];          // 足元の建物
+  trace(f);g.fillStyle='#e8e5de';g.fill();sk(f,lw,95,true,j*.3);for(let i=-5;i<=5;i++) sk([[x+half(0)*i*.12,y-h*.03],[x+half(0)*i*.12,y-h*.008]],lw*.7,i+97,false,0);
+}
+// 富士山：反った稜線、火口のぎざぎざ、谷すじに垂れる雪、斜面の線、裾の樹海、たなびく雲
+function fuji(x,y,h){
+  const lw=Math.max(.5,Math.min(1.8,h/180)), j=Math.min(1.5,h/160), W2=h*1.75;
+  const slope=u=>y-h*.99*Math.pow(1-u,1.75);                      // u=0 が山頂、1 が裾
+  const flank=k=>Array.from({length:19},(_,i)=>{const u=i/18;return [x+k*(h*.17+u*(W2-h*.17)),slope(u)+(i&&i<18?(rn(i*3+k*9)-.5)*h*.012:0)];});
+  const top=[[-.17,.99],[-.12,1.015],[-.075,.975],[-.03,1],[.02,.965],[.07,1.01],[.11,.985],[.17,.99]].map(([a,b])=>[x+h*a,y-h*b]);
+  const L=flank(-1),R=flank(1),mount=[...L.slice().reverse(),...top,...R];
+  trace(mount);g.fillStyle='#d8d4cc';g.fill();
+  g.save();trace(mount);g.clip();
+  hatch([[x+h*.02,y-h],[x+W2,y],[x+h*.25,y]],3.2,.5);            // 右側の影
+  for(let i=0;i<34;i++){const u=rn(i+210),a=(i/33-.5)*2,x0=x+a*h*.2,y0=y-h*(.9-u*.25);                  // 斜面の尾根すじ
+    const x1=x+a*W2*(.25+u*.5),y1=slope(Math.min(1,Math.abs(x1-x)/W2))+h*(.08+u*.3);
+    sk([[x0,y0],[(x0+x1)/2+(rn(i+220)-.5)*h*.06,(y0+y1)/2],[x1,y1]],lw*.6,i+230,false,j);}
+  g.restore();
+  const snow=[...L.slice(0,8).reverse(),...top,...R.slice(0,8)];                                          // 雪
+  const hem=[];const ex=R[7][0]-x,ey=R[7][1];
+  for(let i=1;i<28;i++){const a=1-i/14,px=x+ex*a,base=y-h*.66-(y-h*.66-ey)*Math.pow(Math.abs(a),3);
+    hem.push([px,i%2?base+h*(.04+rn(i+260)*.15):base-h*(.02+rn(i+280)*.07)]);}
+  const cap=[...snow,...hem];trace(cap);g.fillStyle='#fff';g.fill();
+  g.save();trace(cap);g.clip();hatch([[x+h*.05,y-h*1.02],[x+h,y-h*.4],[x+h*.2,y-h*.4]],3,.28);
+  for(let i=0;i<14;i++){const a=(i/13-.5)*1.3;sk([[x+a*h*.16,y-h*.97],[x+a*h*.36,y-h*.84],[x+a*h*.55+(rn(i+300)-.5)*h*.05,y-h*.7]],lw*.6,i+310,false,j);}
+  g.restore();
+  sk(hem,lw*.9,330,false,j*.6);sk(L,lw*1.6,340,false,j*.6);sk(R,lw*1.6,350,false,j*.6);sk(top,lw*1.6,360,false,j*.5);
+  for(let i=0;i<110;i++){const a=(rn(i+400)-.5)*2,px=x+a*W2*.95,base=y-(1-Math.abs(a))*h*.14*rn(i+500),t=Math.max(3,h*.028);   // 樹海
+    if(px<-20||px>W+20) continue;sk([[px-t*.55,base],[px,base-t],[px+t*.55,base]],lw*.7,i+600,false,j*.3);sk([[px,base],[px,base+t*.3]],lw*.6,i+700,false,0);}
+  for(const [a,b,w,k] of [[-.75,.34,.62,1],[.85,.24,.46,2]]){                                              // 雲
+    const cx=x+h*a,cy=y-h*b,pts=Array.from({length:13},(_,i)=>{const u=i/12;return [cx+(u-.5)*h*w,cy-Math.abs(Math.sin(u*Math.PI*4))*h*.035-Math.sin(u*Math.PI)*h*.02];});
+    const c=[...pts,[cx+h*w*.42,cy+h*.022],[cx-h*w*.42,cy+h*.022]];trace(c);g.fillStyle=PAPER;g.fill();sk(c,lw,k*37,true,j*.6);}
+}
 function plane(x,y){sk([[x-22,y],[x+20,y-2],[x+26,y],[x+20,y+3],[x-22,y+2]],1.4,41,true,.4);sk([[x-2,y],[x-14,y+16],[x-8,y+16],[x+9,y+2]],1.2,43,false,.4);
   sk([[x-18,y],[x-25,y-11],[x-21,y-11],[x-12,y]],1.1,45,false,.3);}
 function iss(x,y){for(const s of [-1,1]){const p=[[x+s*9,y-9],[x+s*30,y-9],[x+s*30,y+9],[x+s*9,y+9]];hatch(p,3,.6);sk(p,1,s+50,true,.4);}
@@ -174,7 +227,7 @@ function view(n,p,top,bottom){
   if(fits(333)){tower(92,Gy,333*s);if(!fits(3776)) text('東京タワー 333m',92,Math.min(590,Gy+18),12);}
   if(fits(3776)){fuji(92,Gy,3776*s);text('富士山 3,776m',80,Gy+18,12);}
   if(10000*s>24&&10000*s<Gy-top){plane(318,Gy-10000*s);text('旅客機 高度10km',318,Gy-10000*s+26,12);}
-  if(400000*s>16&&400000*s<Gy-top){iss(312,Gy-400000*s);text('宇宙ステーション 400km',300,Gy-400000*s+24,12);}
+  if(400000*s>16&&400000*s<Gy-top){iss(92,Gy-400000*s);text('宇宙ステーション 400km',100,Gy-400000*s+24,12);}
   // 勇者（実寸。小さすぎるときは点）
   // 剣先の台座と、そこから抜けた地面
   const w=Math.max(6,ROCK_W*s), base=Gy-hh*(SOLE-ROCK_TOP)/TALL;
@@ -188,10 +241,10 @@ function view(n,p,top,bottom){
   text(LENGTH[n],x+44,Math.max(top+14,(base+end)/2),n>4?22:26,RED);
   if(n==6&&e>.85){person(200,end-w*.11,1.1);text('オラ！？',262,end-24,22,RED,PAPER,.12);}
   if(hh<55&&ready(gotArt)){                       // 小さくなった勇者は、丸窓で拡大
-    const ix=56,iy=Gy<450?Gy-6:Gy-74;sk([[ix+34,iy+26],[196,Gy-3]],1,81,false,.5);
+    const ix=338,iy=Gy<450?Gy-6:Gy-78;sk([[ix-34,iy+26],[204,Gy-3]],1,81,false,.5);
     g.save();g.beginPath();g.arc(ix,iy,42,0,7);g.clip();rect(ix-42,iy-42,84,84,PAPER);g.drawImage(gotArt,ix-438*.4,iy-392*.4,864*.4,1152*.4);g.restore();
     sk(Array.from({length:28},(_,i)=>[ix+Math.cos(i/28*6.283)*42,iy+Math.sin(i/28*6.283)*42]),2,83,true,.8);text('勇者（拡大）',ix,iy+54,12);}
-  if(ROCK_W*s<6) text('※柱の太さは見やすくしています',292,Math.min(592,Gy+38),10);
+  if(ROCK_W*s<6) text('※柱の太さは見やすくしています',Gy<450?92:292,Math.min(592,Gy+38),10);
 }
 function drawCut(n,t){
   const p=Math.max(0,Math.min(1,(t-.25)/1.1)),sh=p<1?5:0, jx=(Math.random()-.5)*sh, jy=(Math.random()-.5)*sh;
@@ -199,7 +252,7 @@ function drawCut(n,t){
   g.save();g.translate(jx,jy);view(n,p,132,548);g.restore();
   const [sfx,cap]=CUTS[n], z=t<.15?2-t/.15:1;
   g.save();g.translate(200,50);g.rotate(-.07);g.scale(z,z);text(sfx,0,0,sfx.length>5?44:54);g.restore();
-  if(n==6&&t>1.7){text('神様',340,210,20,'#8a6a10');text('「お大事に」',326,242,21,'#8a6a10');}
+  if(n==6&&t>1.7){text('神様',66,212,20,'#8a6a10');text('「お大事に」',74,244,21,'#8a6a10');}
   rect(20,602,360,48,'#fff');sk([[20,602],[380,602],[380,650],[20,650]],2.2,91,true,1);text(cap,200,627,21,INK,null);
   text(n+' / '+level,368,26,18,INK,null);
 }
@@ -214,7 +267,9 @@ function tone(f0,f1,dur,vol,type='sine',delay=0){
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur);
 }
 
-let god=null,white=null;
+let god=null,boom=null,white=null;
+function loadSound(name,set){fetch('voice/'+name+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ng)=>ac.decodeAudioData(b,ok,ng))).then(set).catch(()=>{});}
+function playSound(buf,delay,vol){const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf;v.gain.value=vol;s.connect(v).connect(ac.destination);s.start(ac.currentTime+delay);}
 function noise(dur,vol,f0,f1=f0,delay=0){
   if(!ac) return; if(!white){white=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=white.getChannelData(0);for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;}
   const t=ac.currentTime+delay,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=white;s.loop=true;
@@ -222,7 +277,7 @@ function noise(dur,vol,f0,f1=f0,delay=0){
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(v).connect(ac.destination);s.start(t,Math.random());s.stop(t+dur);
 }
 const taiko=(v,d=0)=>{tone(150,42,.45,v,'sine',d);noise(.08,v*.8,1800,400,d);};
-function loadGod(){fetch('voice/odaijini.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ng)=>ac.decodeAudioData(b,ok,ng))).then(b=>{god=b;}).catch(()=>{});}
+function loadGod(){loadSound('odaijini',b=>{god=b;});loadSound('boom',b=>{boom=b;});}
 function sayGod(delay){if(!ac||!god) return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=god;v.gain.value=2.2;s.connect(v).connect(ac.destination);s.start(ac.currentTime+delay);}
 function showCut(n){cut=n;cutT=0;flash=.8;
   taiko(.6);noise(.5+n*.2,.25+n*.07,200+n*500,70);
@@ -252,7 +307,51 @@ function tap(){
 }
 function finish(){
   bits=[];banner=null;
-  if(level){go('cuts');taiko(1);noise(1,.5,4000,200);showCut(1);}else result();
+  if(level){go('release');releaseSound();}else result();
+}
+// ---------- 抜ける瞬間：静止（無音と鼓動）→ 地割れ → 閃光 → 噴出 ----------
+const QUAKE=1.1, FLASH=2.2, BOOM=2.4, OUT=4.1;
+function releaseSound(){
+  for(const d of [.12,.3,.66,.84]) tone(70,40,.16,.55,'sine',d);                 // 鼓動
+  if(!ac) return;
+  noise(.01,.001,100);                                                           // ノイズ源を用意
+  const t=ac.currentTime+QUAKE,len=FLASH-QUAKE,n=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();
+  n.buffer=white;n.loop=true;f.type='lowpass';f.frequency.setValueAtTime(60,t);f.frequency.exponentialRampToValueAtTime(700,t+len);
+  v.gain.setValueAtTime(.02,t);v.gain.exponentialRampToValueAtTime(.8,t+len);v.gain.exponentialRampToValueAtTime(.001,t+len+.05);
+  n.connect(f).connect(v).connect(ac.destination);n.start(t);n.stop(t+len+.1);   // せり上がる地鳴り
+  tone(40,160,len,.4,'sawtooth',QUAKE);
+  // 爆発は録音（voice/boom.mp3）。閃光と同時に鳴らす。読み込めないときは合成音
+  if(boom){playSound(boom,FLASH,1);return;}
+  taiko(1,BOOM);taiko(.8,BOOM+.18);noise(1.7,.9,6000,60,BOOM);tone(110,24,1.5,.9,'sine',BOOM);tone(300,1800,.5,.2,'triangle',BOOM+.05);
+}
+function quakeCracks(p){                                   // 岩の根元から地面に走る割れ目と、漏れる光
+  for(let i=0;i<13;i++){const m=-.25+i/12*3.64,a=[[200+Math.cos(m)*66,groundY+3+Math.max(0,Math.sin(m))*9]];
+    for(let k=1;k<=7;k++){if(k/7>p*(1+rn(i)*.6)) break;const [x,y]=a[a.length-1];a.push([x+Math.cos(m)*(17+rn(i*9+k)*22),y+Math.max(-.12,Math.sin(m))*(9+rn(i*7+k)*17)+(rn(i*5+k)-.5)*13]);}
+    if(a.length<2) continue;
+    if(p>.45){g.strokeStyle='#fff';g.lineWidth=9*(p-.45)+2;trace(a,false);g.stroke();}
+    sk(a,3.4*(.4+p*.6),i*31+900,false,2.5);}
+}
+function drawRelease(t){
+  if(t<FLASH){
+    const p=Math.max(0,(t-QUAKE)/(FLASH-QUAKE)), z=1+.16*Math.min(1,t/QUAKE)+p*.08;
+    g.save();g.translate(200,330);g.scale(z,z);g.translate(-200,-330);scene('pull');
+    if(t>=QUAKE){quakeCracks(p);drawBits();}
+    g.restore();
+    if(t<QUAKE){rect(0,0,W,H,'rgba(20,16,14,.38)');if(t>.3) text('…'.repeat(Math.min(3,1+Math.floor((t-.3)/.28))),200,100,52,'#fff',INK);}
+    else{lines(200,350,40+Math.floor(p*110),260-p*80);text('ゴゴゴゴ',200+(Math.random()-.5)*p*12,92+(Math.random()-.5)*p*12,36+p*30,INK,PAPER,-.06);}
+  }else if(t<BOOM){rect(0,0,W,H,'#fff');}
+  else{
+    const u=t-BOOM, e=1-Math.pow(1-Math.min(1,u/.45),3), j=Math.max(0,1-u/1.1)*16;
+    lines(200,400,130,170);
+    g.save();g.translate((Math.random()-.5)*j,(Math.random()-.5)*j);
+    soil(548);crater(215,544,250,54,e);
+    const k=.33, foot=548+(1-e)*250;                       // 勇者と岩が飛び出し、その下から地面が続く
+    column(200,foot-(SOLE-ROCK_TOP)*k,ROCK_W*(985*k/MAN),[[0,0,420*e]]);
+    holder(200,foot,k);
+    g.restore();
+    const z=u<.14?2.4-u/.14*1.4:1;g.save();g.translate(200,70);g.rotate(-.08);g.scale(z,z);text('ドゴォォン！！',0,0,54,RED);g.restore();
+    if(u<.25){g.globalAlpha=1-u/.25;rect(0,0,W,H,'#fff');g.globalAlpha=1;}
+  }
 }
 function result(){
   go('done');
@@ -271,6 +370,11 @@ function press(x,y){
 function next(){if(cut<level) showCut(cut+1);else result();}
 function update(dt){
   updateBits(dt);
+  if(state=='release'){
+    shake=since<QUAKE?0:4+(since-QUAKE)*16;
+    if(since>QUAKE&&since<FLASH&&Math.random()<dt*40) burst(200,groundY+6,1,'stone',300);
+    if(since>OUT){go('cuts');bits=[];showCut(1);}
+  }
   if(state=='cuts'){cutT+=dt;if(cutT>(cut==6?4.2:2.6)) next();}
   since+=dt;lastTap+=dt;flash=Math.max(0,flash-dt*2.5);shake*=Math.pow(.002,dt);
   if(state=='ready'&&since>1.4) go('pull');
@@ -304,20 +408,36 @@ function stone(cx,cy,rx,ry,seed,tone='#eceae4'){
   trace(a);g.fillStyle=tone;g.fill();hatch([a[0],a[1],a[2],a[3],[cx,cy]],3,.55);sk(a,1.3,seed,true,1);
   sk([a[6],[cx+(rn(seed+9)-.5)*rx*.4,cy],a[1]],.6,seed+5);
 }
-const TONE=['#e9e7e1','#ddd8cc','#d2cfc8','#a9a49c','#e8ded4','#f3f0e6'];
+const TONE=['#d6cfc0','#ddd8cc','#d2cfc8','#a9a49c','#e8ded4','#f3f0e6'];
 // 層ごとの模様。一度だけ描いて、並べて使う
 function texture(i){return layer('tex'+i,520,520,()=>{
   g.scale(2,2);rect(0,0,260,260,TONE[i]);
   const R=k=>rn(i*997+k);
   for(let k=0;k<700;k++){g.fillStyle=LEAD;g.globalAlpha=.25+R(k)*.4;g.fillRect(R(k+1)*260,R(k+2)*260,1,1);}g.globalAlpha=1;
-  if(i==0) for(let r=0;r<15;r++){const y=r*18;for(let c=-1;c<8;c++){const x=c*38+(r%2)*19,q=[[x+1,y+1],[x+36,y+2],[x+37,y+16],[x+2,y+17]];
-    hatch([[x+2,y+12],[x+37,y+11],[x+37,y+17],[x+2,y+17]],3,.55);sk(q,1.1,r*31+c,true,1.2);if(R(r*9+c)>.7) sk([[x+10,y+3],[x+16,y+9],[x+14,y+15]],.6,r+c);}}
+  const wave=(y,amp,seed)=>{const a=[];for(let x=-10;x<=270;x+=9) a.push([x,y+Math.sin(x*.045+seed)*amp+(rn(seed*31+x)-.5)*amp]);return a;};
+  if(i==0){
+    for(let r=0,y=6;y<260;r++){const t=9+R(r)*20,top=wave(y,3+R(r+3)*3,r*7),low=wave(y+t,3,r*7+3);     // 不ぞろいな土の帯
+      if(r%2){const band=[...top,...low.reverse()];trace(band);g.fillStyle='rgba(96,80,60,.2)';g.fill();hatch(band,4,.3,r%4==1?1:-1);}
+      sk(top,.7,r*13,false,1.6);y+=t;}
+    for(let k=0;k<1800;k++){g.fillStyle=LEAD;g.globalAlpha=.2+R(k+3000)*.5;const d=R(k+4000)<.1?2:1;g.fillRect(R(k+5000)*260,R(k+6000)*260,d,d);}g.globalAlpha=1;
+    for(let k=0;k<75;k++){const big=R(k+90)<.12,r=big?7+R(k)*5:1.5+R(k)*3.5;stone(R(k+100)*260,R(k+200)*260,r*1.25,r*(.6+R(k+7)*.4),k*11+40,k%3?'#e6e2d9':'#b8b0a2');}
+    for(let k=0;k<20;k++){let x=R(k+300)*260,y=R(k+400)*260;const a=[[x,y]];          // 木の根
+      for(let t=0;t<6;t++){x+=(R(k*17+t)-.5)*13;y+=4+R(k*19+t)*8;a.push([x,y]);if(t%2) sk([[x,y],[x+(R(k+t)-.5)*24,y+6+R(k*3+t)*8]],.6,k+t,false,1.5);}
+      sk(a,1.5,k*23,false,1.2);}
+  }
   if(i==1){for(let r=0;r<12;r++){const y=r*22+6,a=[];for(let x=0;x<=260;x+=26) a.push([x,y+Math.sin(x*.035+r)*5]);sk(a,1,r*7,false,1.5);
       hatch([...a,[260,y+7],[0,y+7]],4,.3);}
     [[60,60],[180,150],[80,220]].forEach(([x,y],k)=>{sk([[x-30,y+4],[x,y-6],[x+32,y+2]],2.4,k);for(let t=-3;t<=3;t++) sk([[x+t*8,y-2],[x+t*8+5,y+8],[x+t*8+1,y+15]],1,k*9+t);
       stone(x+40,y-2,13,8,k+70,'#fff');g.fillStyle=LEAD;g.beginPath();g.arc(x+37,y-4,2,0,7);g.fill();});
     [[200,45],[40,140]].forEach(([x,y])=>{const a=[];for(let t=0;t<60;t++){const m=t*.28,r=2+t*.3;a.push([x+Math.cos(m)*r,y+Math.sin(m)*r]);}sk(a,1,x,false,.6);});}
-  if(i==2) for(let r=0;r<9;r++) for(let c=0;c<8;c++) stone(c*36+(r%2)*18+R(r*11+c)*8,r*30+R(r*13+c)*8,20+R(r+c*5)*8,15+R(r*3+c)*6,r*40+c);
+  if(i==2){
+    for(let k=0;k<22;k++){let x=R(k*5+1)*260,y=R(k*7+2)*260,m=R(k*9)*6.28;const a=[[x,y]];
+      for(let t=0;t<7;t++){m+=(R(k*11+t)-.5)*1.4;x+=Math.cos(m)*(9+R(k*13+t)*12);y+=Math.sin(m)*(7+R(k*15+t)*9);a.push([x,y]);}
+      hatch([a[0],a[2],a[4],[a[3][0]+14,a[3][1]+18]],3,.55,k%2?1:-1);sk(a,k%4?1:2,k*29,false,2);}
+    for(let k=0;k<14;k++) stone(R(k+500)*260,R(k+600)*260,5+R(k)*16,4+R(k+2)*11,k*37+900,'#b9b5ad');
+    for(let k=0;k<9;k++){const x=R(k+700)*250+5,y=R(k+800)*240+14,r=5+R(k)*7;const q=[[x,y-r*1.7],[x+r*.55,y-r*.2],[x,y+r*.7],[x-r*.55,y-r*.2]];
+      trace(q);g.fillStyle='#fff';g.fill();sk(q,1.2,k+950,true,.6);sk([q[0],[x+1,y],q[2]],.7,k+960,false,.4);}
+  }
   if(i==3){hatch([[0,0],[260,0],[260,260],[0,260]],4,.55);hatch([[0,0],[260,0],[260,260],[0,260]],5,.45,-1);
     for(let k=0;k<26;k++){let x=R(k*5)*260,y=R(k*7)*260;const a=[[x,y]];for(let t=0;t<4;t++){x+=(R(k*11+t)-.5)*34;y+=R(k*13+t)*20;a.push([x,y]);}
       g.strokeStyle='#fff';g.lineWidth=2;trace(a,false);g.stroke();sk(a,.8,k);}}
@@ -328,11 +448,21 @@ function texture(i){return layer('tex'+i,520,520,()=>{
 });}
 function fillTex(i,pts){g.save();trace(pts);g.clip();const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.min(H,Math.max(...ys)),t=texture(i);
   for(let x=x0;x<x1;x+=260) for(let y=Math.max(y0,-260);y<y1;y+=260) g.drawImage(t,x,y,260,260);g.restore();}
+// 左右のふちと上下の境目がでこぼこの四角形
+function rough(L,y0,R,y1){
+  const amp=Math.min(3.2,(R-L)*.05),a=[];
+  const edge=(y,x)=>y+Math.sin(x*.23+y*.7)*amp;
+  for(let i=0;i<=8;i++){const x=L+(R-L)*i/8;a.push([x,edge(y0,x)]);}
+  for(let y=y0+9;y<y1-4&&y<H+20;y+=9) a.push([R+(rn(Math.round(y*3))-.5)*amp*1.6,y]);
+  for(let i=8;i>=0;i--){const x=L+(R-L)*i/8;a.push([x,edge(y1,x)]);}
+  for(let y=Math.min(y1,H+20)-9;y>y0+4;y-=9) a.push([L+(rn(Math.round(y*5))-.5)*amp*1.6,y]);
+  return a;
+}
 // (cx,bottom) から上へ伸びる四角柱。segs=[[層番号,下からの開始px,終了px],…]
 function column(cx,bottom,w,segs){
   const d=w*.18,o=d*.6,L=cx-w/2,R=cx+w/2;let top=bottom;
   for(const [i,a,b] of segs){ if(b-a<.6) continue;
-    const y0=bottom-b,y1=bottom-a,front=[[L,y0],[R,y0],[R,y1],[L,y1]],side=[[R,y0],[R+d,y0-o],[R+d,y1-o],[R,y1]];
+    const y0=bottom-b,y1=bottom-a,front=rough(L,y0,R,y1),side=[[R,y0],[R+d,y0-o],[R+d,y1-o],[R,y1]];
     fillTex(i,front);fillTex(i,side);hatch(side,3,.65);sk(front,1.6,i*13+3,true);sk(side,1.2,i*17,true);
     top=Math.min(top,y0);}
   if(top<bottom){const cap=[[L,top],[L+d,top-o],[R+d,top-o],[R,top]];trace(cap);g.fillStyle='#efede7';g.fill();hatch(cap,5,.3);sk(cap,1.4,7,true);}
@@ -367,8 +497,8 @@ function scene(mood){
     const w=Math.max(6,FOOT*sc), thin=w<12?.5:1;
     g.save();g.translate(jx*1.4,jy*.5);
     for(const [i,a,b] of LAYERS){if(a>=L) continue;const y0=Gy+a*sc,y1=Gy+Math.min(b,L)*sc;if(y1-y0<.6) continue;
-      const q=[[200-w/2,y0],[200+w/2,y0],[200+w/2,y1],[200-w/2,y1]];fillTex(i,q);sk(q,1.4*thin,i*7+3,true,thin);}
-    sk([[200-w/2,Gy],[200-w/2,Gy+L*sc],[200+w/2,Gy+L*sc],[200+w/2,Gy]],3*thin,9,false,thin);
+      const q=rough(200-w/2,y0,200+w/2,y1);fillTex(i,q);sk(q,1.4*thin,i*7+3,true,thin);}
+    sk(rough(200-w/2,Gy,200+w/2,Gy+L*sc),2.2*thin,9,true,thin);
     g.restore();
     const x=200+w/2+12,y1=Gy+L*sc;
     sk([[x-5,Gy],[x+5,Gy]],1.4,71,false,.3);sk([[x-5,y1],[x+5,y1]],1.4,73,false,.3);sk([[x,Gy],[x,y1]],1.4,75,false,.5);
@@ -427,17 +557,22 @@ function draw(){
     if(on) text(strain?'ぬおおッ！':'ぬんっ！',320,strain?196:110,strain?38:40,INK,PAPER,.12);
     else if(since<2) text('連打！',320,120,40,RED);
     drawBanner();gauge();
+  }else if(state=='release'){
+    drawRelease(since);
   }else if(state=='cuts'){
     drawCut(cut,cutT);
   }else if(state=='hurt'){
-    if(since<.9){lines(200,340,100,190);scene('hurt');drawBits();text('グキッ！！',200,130,70,RED,PAPER,-.12);}
+    // 最初は腰に寄って衝撃を見せ、そのあと全体を引きで見せる
+    const hit=since<.9, z=hit?1.9-Math.min(1,since/.9)*.35:1, k=400/864*z, d=hit?(.9-since)*14:0;
+    const ox=hit?200-600*k:0, oy=hit?300-730*k:-60;
+    if(ready(hurtArt)){g.save();g.globalCompositeOperation='multiply';g.drawImage(hurtArt,ox+(Math.random()-.5)*d,oy+(Math.random()-.5)*d,864*k,1152*k);g.restore();}
+    if(hit){lines(200,300,90,230);drawBits();}
     else{
-      closeup('hurt',0,0,W,400,2.5);
-      text('……腰が',290,52,46);
-      text('ぎっくり腰',200,452,52,RED);
-      text('剣は'+(level?'途中で止まった':'びくともしなかった'),200,506,24);
-      text(level?'（'+LV[level][1]+' まで浮いた）':'',200,540,18);
-      if(since>1.6) text('神様「お大事に」',200,578,22,'#8a6a10');
+      text('……腰が',200,84,46);
+      text('ぎっくり腰',200,482,50,RED);
+      text('剣は刺さったまま',200,526,23);
+      text(level?'（'+LV[level][1]+' まで浮いていた）':'（びくともしなかった）',200,556,17);
+      if(since>1.6) text('神様「お大事に」',200,586,20,'#8a6a10');
       if(since>1) button('タイトルへ');
     }
   }else if(state=='done'){
