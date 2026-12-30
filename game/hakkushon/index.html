@@ -1829,7 +1829,7 @@ function draw(){
     drawFace([FACE.calm,FACE.hold,FACE.limit][st],shake,zoom);
     feather(226+Math.sin(since*25)*r*4,396+r*r*24,.8+Math.sin(since*(4+r*20))*.3);
     if(st==0) text('ぬ…',345,110,54);
-    if(st==1) byChara(['ヌ','ウ','ッ'],['ぷ','る','ぷ'],['メ','ェ','ッ'],['ぐ','ぬ','ッ']).forEach((c,i)=>text(c,355+(Math.random()-.5)*4,80+i*66,66));
+    if(st==1) byChara(['ヌ','ウ','ッ'],['ぷ','る','ぷ','る'],['メ','ェ','ッ'],['ぐ','ぬ','ッ']).forEach((c,i)=>text(c,355+(Math.random()-.5)*4,80+i*66,66));
     if(st==2) ['は','…','は','…'].forEach((c,i)=>text(c,355+(Math.random()-.5)*shake,70+i*66,72,INK,PAPER,c=='…'?1.57:0));
     if(r>.9) text('限界ッ',kanaMode?108:85,90,kanaMode?38:60,RED,PAPER,-.2);
     if(chop) drawChop();
