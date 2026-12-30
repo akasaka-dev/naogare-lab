@@ -246,7 +246,7 @@ const FONT='"Yu Mincho","Hiragino Mincho ProN",serif';
 // ---------- ひらがなモード ----------
 let kanaMode=false;
 try{kanaMode=localStorage.getItem('hakkushon.kana')==='1';}catch(e){}
-const YOMI=[['漢','おとこ'],['長押し','ながおし'],['耐え','たえ'],['限界','げんかい'],['放て','はなて'],['放つ','はなつ'],['離す','はなす'],['開始','かいし'],['将棋','しょうぎ'],['名人戦','めいじんせん'],['王手','おうて'],['一手前','いってまえ'],['我慢','がまん'],['胡椒','こしょう'],['瓶','びん'],['払','はら'],['方','ほう'],['失礼','しつれい'],['被害','ひがい'],['総額','そうがく'],['新記録','しんきろく'],['記録','きろく'],['一回','いっかい'],['最高','さいこう'],['湯のみ','ゆのみ'],['倒れる','たおれる'],['全部','ぜんぶ'],['飛ぶ','とぶ'],['飛んで','とんで'],['来たら','きたら'],['指','ゆび'],['離さず','はなさず'],['押した','おした'],['屋根','やね'],['町内','ちょうない'],['更地','さらち'],['富士山','ふじさん'],['傾く','かたむく'],['地球','ちきゅう'],['自転','じてん'],['回転','かいてん'],['逆','ぎゃく'],['値段','ねだん'],['請求先不明','せいきゅうさきふめい'],['宇宙','うちゅう'],['果て','はて'],['届く','とどく'],['大事','だいじ'],['新年','しんねん'],['万','まん'],['億','おく'],['兆','ちょう'],['京','けい'],['円','えん']];
+const YOMI=[['漢','おとこ'],['長押し','ながおし'],['耐え','たえ'],['限界','げんかい'],['放て','はなて'],['放つ','はなつ'],['離す','はなす'],['開始','かいし'],['将棋','しょうぎ'],['名人戦','めいじんせん'],['王手','おうて'],['一手前','いってまえ'],['我慢','がまん'],['胡椒','こしょう'],['瓶','びん'],['払','はら'],['方','ほう'],['失礼','しつれい'],['被害','ひがい'],['総額','そうがく'],['新記録','しんきろく'],['記録','きろく'],['一回','いっかい'],['最高','さいこう'],['湯のみ','ゆのみ'],['倒れる','たおれる'],['全部','ぜんぶ'],['飛ぶ','とぶ'],['飛んで','とんで'],['来たら','きたら'],['投稿','とうこう'],['画像','がぞう'],['保存','ほぞん'],['添付','てんぷ'],['閉じる','とじる'],['結果','けっか'],['指','ゆび'],['離さず','はなさず'],['押した','おした'],['屋根','やね'],['町内','ちょうない'],['更地','さらち'],['富士山','ふじさん'],['傾く','かたむく'],['地球','ちきゅう'],['自転','じてん'],['回転','かいてん'],['逆','ぎゃく'],['値段','ねだん'],['請求先不明','せいきゅうさきふめい'],['宇宙','うちゅう'],['果て','はて'],['届く','とどく'],['大事','だいじ'],['新年','しんねん'],['万','まん'],['億','おく'],['兆','ちょう'],['京','けい'],['円','えん']];
 function kana(t){
   if(!kanaMode) return t;
   for(const [a,b] of YOMI) t=t.split(a).join(b);
@@ -255,7 +255,7 @@ function kana(t){
 const KB={x:322,y:8,w:70,h:30};   // 右上の切り替えボタン
 const kanaShown=()=>state=='title'||(state=='result'&&since>.8);
 function toggleKana(){
-  kanaMode=!kanaMode;ROOM=null;
+  kanaMode=!kanaMode;ROOM=null;shotBlob=null;
   try{localStorage.setItem('hakkushon.kana',kanaMode?'1':'0');}catch(e){}
 }
 function kanaButton(){
@@ -1218,7 +1218,7 @@ let ratio=0, level=0, shown=1, best=0, newBest=false;
 try{best=+localStorage.getItem('hakkushon.best')||0;}catch(e){}
 function go(s){state=s;since=0;}
 function start(){
-  held=0; ratio=0; beat=0; peppered=false; pot=null; chop=null; newBest=false; intro=0;
+  held=0; ratio=0; beat=0; peppered=false; pot=null; chop=null; newBest=false; intro=0; shotBlob=null; sharePanel=false;
   limit=4.5+Math.random()*3.5;
   pepperAt=Math.random()<.6?limit*(.3+Math.random()*.45):Infinity;
   go('ready');
@@ -1226,7 +1226,7 @@ function start(){
 }
 function press(){
   audio(); bgmStart();
-  if(state=='title'||(state=='result'&&since>resultWait())) start();
+  if(state=='title') start();
   else if(state=='ready'&&since>1.1){go('hold');SND.holdStart();}
   else if(state=='damage'&&since>.35) nextPanel();
 }
@@ -1278,6 +1278,7 @@ function update(dt){
   }else if(state=='burst'&&since>1.5){shown=1;go('damage');SND.scene(1);}
   else if(state=='damage'&&since>(DAMAGE[shown-1][3]||1.6)) nextPanel();
   else if(state=='kuchun'&&since>1.8) go('result');
+  if(state=='result'&&since>resultWait()&&shotBlob===null) makeShot();
 }
 
 // ---------- 被害総額の演出 ----------
@@ -1369,6 +1370,62 @@ function drawChop(){
     lines(bx,by,40,60,6);
     text('ぬんっ！',200-side*60,520,64,INK,PAPER,-.12*side);
   }
+}
+
+// ---------- ゲームオーバーとシェア ----------
+const GAME_URL='https://naogare-lab.naogare.workers.dev/game/hakkushon/';
+const BTN={share:{x:22,y:605,w:172,h:52},title:{x:206,y:605,w:172,h:52},
+  x:{x:60,y:250,w:280,h:56},threads:{x:60,y:320,w:280,h:56},save:{x:60,y:390,w:280,h:56},close:{x:60,y:470,w:280,h:48}};
+let shot=false, shotBlob=null, sharePanel=false;
+function button(b,label,fill,size=28){rect(b.x,b.y,b.w,b.h,fill);g.lineWidth=3;g.strokeStyle=PAPER;g.strokeRect(b.x+4,b.y+4,b.w-8,b.h-8);text(label,b.x+b.w/2,b.y+b.h/2+1,size,PAPER,null);}
+function resultButtons(){
+  text('ゲームオーバー',200,286,kanaMode?42:48,RED,PAPER,-.06);
+  button(BTN.share,'シェア',RED);button(BTN.title,'タイトルへ',INK,26);
+  if(sharePanel){
+    g.fillStyle='rgba(20,16,14,.93)';g.fillRect(30,150,340,390);
+    text('結果をシェア',200,188,30,PAPER,null);
+    text('画像を保存して投稿に添付してください',200,224,15,PAPER,null);
+    button(BTN.x,'Xに投稿',INK);button(BTN.threads,'Threadsに投稿',INK,26);button(BTN.save,'画像を保存',INK,26);button(BTN.close,'閉じる','#5a504a',24);
+  }
+}
+function shareText(){
+  if(!level) return '我慢しすぎて「くちゅん」…被害総額は記録なしでした。 #漢のくしゃみ';
+  const sum=level==7?'請求先不明':DAMAGE[level-1][1];
+  return 'くしゃみの被害総額は【'+sum+'】でした！（'+DAMAGE[level-1][0]+'・被害レベル'+level+'） #漢のくしゃみ';
+}
+// 押した瞬間に渡せるよう、画像は先に作っておく
+function makeShot(){
+  const panel=sharePanel;shot=true;sharePanel=false;shotBlob=false;draw();
+  try{cv.toBlob(b=>{shotBlob=b;},'image/png');}catch(e){shotBlob=null;}
+  shot=false;sharePanel=panel;draw();
+}
+function saveShot(){
+  if(!shotBlob) return;
+  const a=document.createElement('a'),u=URL.createObjectURL(shotBlob);
+  a.href=u;a.download='kushami.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+function share(){
+  const text=shareText(), file=shotBlob&&new File([shotBlob],'kushami.png',{type:'image/png'});
+  // 指の端末は共有シートから X や Threads を選ぶ（画像も一緒に渡る）
+  if(!matchMedia('(pointer:fine)').matches&&file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],text:text+'\n'+GAME_URL}).catch(e=>{if(e.name!='AbortError') sharePanel=true;});
+  }else sharePanel=true;
+}
+function post(base){
+  saveShot();
+  window.open(base+encodeURIComponent(shareText()+'\n'+GAME_URL),'_blank','noopener');
+}
+function toTitle(){SND.stop();sharePanel=false;go('title');}
+function resultClick(px,py){
+  if(state!='result'||since<=resultWait()) return;
+  const hit=b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h;
+  if(sharePanel){
+    if(hit(BTN.x)) post('https://x.com/intent/post?text=');
+    else if(hit(BTN.threads)) post('https://www.threads.com/intent/post?text=');
+    else if(hit(BTN.save)) saveShot();
+    else if(hit(BTN.close)) sharePanel=false;
+  }else if(hit(BTN.share)) share();
+  else if(hit(BTN.title)) toTitle();
 }
 
 // ---------- 描画 ----------
@@ -1491,12 +1548,14 @@ function draw(){
       text('我慢しすぎ',200,60,54,RED);
       text('記録なし',200,556,34);
     }
-    if(since>resultWait()){rect(80,605,240,52,INK);text('もう一回',200,632,32,PAPER,null);}
+    if(shot){   // シェア用の画像にはボタンの代わりに題名と遊び場所
+      rect(0,592,400,88,INK);text('漢のくしゃみ',200,622,34,PAPER,null);text(GAME_URL.replace('https://',''),200,658,14,PAPER,null);
+    }else if(since>resultWait()) resultButtons();
   }
   if((state=='ready'||state=='hold')&&intro<4){
     g.globalAlpha=Math.min(1,4-intro); text('将棋名人戦　王手の一手前',200,56,28); g.globalAlpha=1;
   }
-  if(kanaShown()) kanaButton();
+  if(kanaShown()&&!shot) kanaButton();
 }
 
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -1505,12 +1564,14 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCaptur
   if(kanaShown()&&px>=KB.x-6&&px<=KB.x+KB.w+6&&py>=0&&py<=KB.y+KB.h+8){toggleKana();return;}
   press();});
 cv.addEventListener('pointermove',swipe);
+cv.addEventListener('click',e=>resultClick(e.offsetX/scale,e.offsetY/scale));
 cv.addEventListener('pointerup',release);
 for(const ev of ['pointerup','touchend']) cv.addEventListener(ev,()=>{audio();bgmStart();});
 cv.addEventListener('pointercancel',release);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();if(!e.repeat)press();}});
 addEventListener('keydown',e=>{if(e.code=='ArrowLeft'||e.code=='ArrowRight'){e.preventDefault();if(!e.repeat)flick(e.code=='ArrowLeft'?-1:1);}});
+addEventListener('keydown',e=>{if(!e.repeat&&state=='result'&&since>resultWait()&&(e.code=='Space'||e.code=='Enter')){if(sharePanel) sharePanel=false;else toTitle();}});
 addEventListener('keyup',e=>{if(e.code=='Space')release();});
 addEventListener('blur',release);
 
