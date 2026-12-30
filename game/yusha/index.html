@@ -16,7 +16,7 @@ canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch
 const W=400,H=680,cv=document.getElementById('c'),main=cv.getContext('2d');
 let g=main;
 const load=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i;};
-const art=load('hero_cut'), pullArt=load('pull'), gotArt=load('got'), hurtArt=load('hurt');
+const art=load('hero_cut'), pullArt=load('pull'), gotArt=load('got'), hurtArt=load('hurt'), titleArt=load('title');
 const ready=i=>i.complete&&i.naturalWidth>0;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // ---------- 掲げた全身の絵の表情（face-sample.html と同じ） ----------
@@ -267,7 +267,21 @@ function tone(f0,f1,dur,vol,type='sine',delay=0){
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur);
 }
 
-let god=null,boom=null,white=null;
+let god=null,boom=null,gukiri=null,bgm=null,song=null,white=null;
+// BGM：タイトルは曲の頭から、引き抜くときは盛り上がり（HOT秒〜）を流す。抜ける瞬間とぎっくり腰は無音
+const HOT=32;
+function syncMusic(){
+  if(!ac||!bgm) return;
+  const want=state=='release'||state=='hurt'?null:state=='title'?'intro':state=='cuts'||state=='done'?'back':'fight';
+  if((song&&song.name)==want) return;
+  const t=ac.currentTime;
+  if(song){song.v.gain.cancelScheduledValues(t);song.v.gain.setValueAtTime(song.v.gain.value,t);song.v.gain.linearRampToValueAtTime(0,t+.12);song.s.stop(t+.15);song=null;}
+  if(!want) return;
+  const s=ac.createBufferSource(),v=ac.createGain(),from=want=='intro'?0:HOT;
+  s.buffer=bgm;s.loop=true;s.loopStart=from;s.loopEnd=bgm.duration;
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(want=='back'?.22:want=='fight'?.5:.4,t+.2);
+  s.connect(v).connect(ac.destination);s.start(t,from);song={name:want,s,v};
+}
 function loadSound(name,set){fetch('voice/'+name+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ng)=>ac.decodeAudioData(b,ok,ng))).then(set).catch(()=>{});}
 function playSound(buf,delay,vol){const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf;v.gain.value=vol;s.connect(v).connect(ac.destination);s.start(ac.currentTime+delay);}
 function noise(dur,vol,f0,f1=f0,delay=0){
@@ -277,7 +291,7 @@ function noise(dur,vol,f0,f1=f0,delay=0){
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(v).connect(ac.destination);s.start(t,Math.random());s.stop(t+dur);
 }
 const taiko=(v,d=0)=>{tone(150,42,.45,v,'sine',d);noise(.08,v*.8,1800,400,d);};
-function loadGod(){loadSound('odaijini',b=>{god=b;});loadSound('boom',b=>{boom=b;});}
+function loadGod(){loadSound('odaijini',b=>{god=b;});loadSound('boom',b=>{boom=b;});loadSound('gukiri',b=>{gukiri=b;});loadSound('bgm',b=>{bgm=b;});}
 function sayGod(delay){if(!ac||!god) return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=god;v.gain.value=2.2;s.connect(v).connect(ac.destination);s.start(ac.currentTime+delay);}
 function showCut(n){cut=n;cutT=0;flash=.8;
   taiko(.6);noise(.5+n*.2,.25+n*.07,200+n*500,70);
@@ -303,7 +317,7 @@ function tap(){
   const n=levelOf(depth);
   if(n>level){level=n;flash=1;shake=26;banner={text:LV[n][1]+'ッ！！',t:0};burst(180,530,26,'stone',420);burst(180,530,14,'dust',200);
     taiko(.8);taiko(.6,.14);noise(.9,.35,900,80);tone(520+n*90,1040+n*120,.35,.2,'triangle',.05);}
-  if(waist>=100){waist=100;go('hurt');tone(900,60,.25,.5,'sawtooth');tone(90,30,.9,.5,'sine',.18);sayGod(1.6);}
+  if(waist>=100){waist=100;go('hurt');if(gukiri) playSound(gukiri,0,1);else{tone(900,60,.25,.5,'sawtooth');tone(90,30,.9,.5,'sine',.18);}sayGod(1.6);}
 }
 function finish(){
   bits=[];banner=null;
@@ -370,6 +384,7 @@ function press(x,y){
 function next(){if(cut<level) showCut(cut+1);else result();}
 function update(dt){
   updateBits(dt);
+  syncMusic();
   if(state=='release'){
     shake=since<QUAKE?0:4+(since-QUAKE)*16;
     if(since>QUAKE&&since<FLASH&&Math.random()<dt*40) burst(200,groundY+6,1,'stone',300);
@@ -537,9 +552,9 @@ function draw(){
   const s=cv.width/W;g.setTransform(s,0,0,s,0,0);
   rect(0,0,W,H,PAPER);
   if(state=='title'){
-    scene('calm');
-    text('抜けすぎた聖剣',200,62,44);
-    text('連打で引き抜け。腰が壊れる前に',200,108,19);
+    // 題字入りの一枚絵。下の余白に説明を重ねる
+    if(ready(titleArt)){g.save();g.globalCompositeOperation='multiply';g.drawImage(titleArt,0,0,400,400*1152/864);g.restore();}
+    text('連打で引き抜け。腰が壊れる前に',200,524,19);
     rect(24,546,352,66,'rgba(20,16,14,.86)');
     text(TOUCH?'画面を連打して剣を引っぱる':'クリックかスペースキーを連打して引っぱる',200,566,17,'#fff',null);
     text('腰ゲージが満タンで ぎっくり腰／手を休めると回復',200,592,14,'#fff',null);
@@ -570,9 +585,6 @@ function draw(){
     else{
       text('……腰が',200,84,46);
       text('ぎっくり腰',200,482,50,RED);
-      text('剣は刺さったまま',200,526,23);
-      text(level?'（'+LV[level][1]+' まで浮いていた）':'（びくともしなかった）',200,556,17);
-      if(since>1.6) text('神様「お大事に」',200,586,20,'#8a6a10');
       if(since>1) button('タイトルへ');
     }
   }else if(state=='done'){
@@ -596,6 +608,7 @@ function draw(){
 // ---------- 画面と操作 ----------
 function fit(){const k=Math.min(innerWidth/W,innerHeight/H),d=Math.min(1.6,devicePixelRatio||1);cv.style.width=W*k+'px';cv.style.height=H*k+'px';cv.width=W*k*d;cv.height=H*k*d;}
 addEventListener('resize',fit);fit();
+document.addEventListener('visibilitychange',()=>{if(ac) document.hidden?ac.suspend():ac.resume();});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();press((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);});
 addEventListener('keydown',e=>{if(e.repeat||(e.code!='Space'&&e.code!='Enter')) return;e.preventDefault();press();});
 let last=performance.now();
