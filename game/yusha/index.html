@@ -324,8 +324,8 @@ function start(){bits=[];banner=null;left=TIME;waist=0;depth=0;lift=Math.log(.3)
 function tap(){
   lastTap=0;
   const r=waist/100;
-  depth+=1+2*r*r;            // 腰が限界に近いほど、ひと引きが大きい
-  waist+=7;shake=4+r*10;
+  depth+=.65+1.6*r*r;            // 腰が限界に近いほど、ひと引きが大きい
+  waist+=3.5;shake=4+r*10;
   tone(120+r*240,60+r*90,.11,.35,'square');noise(.09,.18+r*.2,900);
   burst(200,groundY,3+Math.floor(r*5),'dust',110);burst(200,groundY-5,2+level,'stone',230+r*160);
   const n=levelOf(depth);
