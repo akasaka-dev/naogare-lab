@@ -339,7 +339,6 @@ function farSide(end){
   sk([[ix+r*.94,iy-r*.34],[197,end]],1,85,false,.5);
   g.save();g.beginPath();g.arc(ix,iy,r,0,7);g.clip();rect(ix-r,iy-r,r*2,r*2,PAPER);if(ready(farmerArt)) g.drawImage(farmerArt,ix-r,iy-r,r*2,r*2);g.restore();
   sk(Array.from({length:30},(_,i)=>[ix+Math.cos(i/30*6.283)*r,iy+Math.sin(i/30*6.283)*r]),2,87,true,.8);
-  text('地球の裏側（拡大）',ix,iy+r+13,12);
   text('オラ！？',262,end-14,22,RED,PAPER,.12);
 }
 function drawCut(n,t){
