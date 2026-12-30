@@ -1346,7 +1346,14 @@ function setupAudio(ctx){
   const white=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),w=white.getChannelData(0);
   for(let i=0;i<w.length;i++) w[i]=Math.random()*2-1;
   const curve=new Float32Array(1024);for(let i=0;i<1024;i++) curve[i]=Math.tanh((i/512-1)*4);
-  AU={comp,rev,white,curve,scene:null,hold:null};
+  AU={comp,rev,white,curve,scene:null,hold:null,god:null};
+  loadGod();
+}
+// 神様の「お大事に」（録音）。読み込めないとき（file:// など）は読み上げで代用する
+function loadGod(){
+  const set=AU;
+  fetch('voice/odaijini.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject())
+    .then(b=>new Promise((ok,ng)=>ac.decodeAudioData(b,ok,ng))).then(b=>{set.god=b;}).catch(()=>{});
 }
 function audio(){
   if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C) return;setupAudio(new C());}
@@ -1483,8 +1490,15 @@ const SND={
       for(const f of [130.8,196,261.6,329.6,392]) for(const d of [-.8,.8])  // 荘厳な和音
         tone(f+d,f+d,2.8,.07,o({type:'sawtooth',delay:.6,attack:.9,send:1}));
       for(let i=0;i<10;i++) chime(1046*Math.pow(2,[0,4,7,12,16][i%5]/12),.08,.8,o({delay:.9+i*.11}));
-      this.say('お大事に',1700);
+      this.god(1700);
     }
+  },
+  // 神様の声。場面の出力につなぐので、飛ばすと一緒に消える
+  god(wait){
+    if(!AU.god){this.say('お大事に',wait);return;}
+    const s=ac.createBufferSource(),v=ac.createGain(),echo=ac.createGain(),t=ac.currentTime+wait/1000;
+    s.buffer=AU.god;v.gain.value=2.2;echo.gain.value=.5;
+    s.connect(v).connect(AU.scene);v.connect(echo).connect(AU.rev);s.start(t);
   },
   say(words,wait){
     const sy=window.speechSynthesis;if(!sy) return;
