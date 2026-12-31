@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>あと一人乗れます</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;color:#111;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block}
+.box{position:fixed;background:#fff;border:2px solid #111;padding:6px 14px;pointer-events:none}
+#scale{position:fixed;left:8px;right:8px;top:62px;display:flex;justify-content:center;align-items:stretch;gap:8px;pointer-events:none}
+#total,#me{position:static;background:#111;color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px #111,0 6px 14px rgba(0,0,0,.45);text-align:center;white-space:nowrap;line-height:1.1;padding:4px 14px}
+#scale small{display:block;font-size:14px;letter-spacing:.2em}
+#scale b{font-size:clamp(40px,13vw,68px);font-variant-numeric:tabular-nums;font-family:'Arial Black',Impact,sans-serif}
+#scale i{font-style:normal;font-size:15px;margin-left:3px}
+#me{background:#ffd400;color:#111}
+.pop{animation:pop .4s ease-out}@keyframes pop{35%{transform:scale(1.22) rotate(-2deg)}}
+#pass{left:50%;top:166px;transform:translateX(-50%);white-space:nowrap;font-weight:bold;font-size:18px;display:none}
+#pass b{font-size:28px;margin:0 2px 0 8px;font-family:'Arial Black',Impact,sans-serif}#pass.none{color:#888;border-color:#888}
+#red.police{animation:police .5s steps(1) infinite}@keyframes police{0%{background:#d0001c}50%{background:#0033c8}}
+#msg{left:50%;bottom:92px;transform:translateX(-50%);white-space:nowrap;font-size:18px}
+#total{display:none}
+#total.over{background:#c4001a;animation:alarm .5s steps(1) infinite}@keyframes alarm{50%{background:#111}}
+#kana{position:fixed;right:10px;top:10px;font-family:inherit;font-size:16px;color:#111;background:#fff;border:2px solid #111;padding:6px 14px;cursor:pointer;z-index:2}
+#dayTag{left:10px;top:10px;display:none}
+#day small{display:block;font-size:clamp(32px,9vw,56px);line-height:1.35;color:#d0001c;margin:10px auto 0;padding:0 12px;max-width:12em;word-break:auto-phrase;text-wrap:balance;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff,0 0 10px #fff,0 0 18px #fff}
+#day{position:fixed;left:0;right:0;top:34%;z-index:3;text-align:center;font-size:64px;font-weight:bold;pointer-events:none;display:none;text-shadow:0 0 8px #fff,0 0 8px #fff,0 0 16px #fff}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.btns a,.btns button{font-family:inherit;font-size:17px;line-height:1.6;color:#111;background:#fff;border:2px solid #111;padding:6px;text-decoration:none;cursor:pointer}
+#strip{position:fixed;left:0;right:0;bottom:8px;display:none;justify-content:center;gap:4px;padding:0 4px;z-index:2}
+#strip button{flex:1;max-width:88px;font-family:inherit;font-size:14px;line-height:1.35;color:#111;background:#fff;border:2px solid #111;padding:5px 0;cursor:pointer;touch-action:manipulation}
+#strip button:disabled{color:#999;border-color:#aaa;cursor:default}#strip button.gone{background:#111;color:#777;border-color:#111}
+#help{position:fixed;left:0;right:0;bottom:66px;text-align:center;font-size:13px;pointer-events:none;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+#bar{position:fixed;left:50%;top:12px;width:140px;height:8px;margin-left:-70px;border:1.5px solid #111;background:#fff;display:none}
+#bar i{display:block;height:100%;background:#111}
+#card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);text-align:center;line-height:1.8;outline:1px solid #111;outline-offset:-7px;padding:22px}
+#card h1{margin:0 0 8px;font-size:28px}
+#red{position:fixed;inset:0;background:#e0001e;mix-blend-mode:multiply;opacity:0;pointer-events:none}
+#buzz{position:fixed;left:0;right:0;top:24%;text-align:center;font-size:56px;font-weight:bold;color:#c4001a;text-shadow:0 0 6px #fff,0 0 6px #fff;pointer-events:none;display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head><body>
+<div id="red"></div><div id="buzz">ブーーー</div>
+<div id="scale"><div class="box" id="total"></div><div class="box" id="me"></div></div>
+<button id="kana" type="button">かな</button>
+<div class="box" id="dayTag"></div>
+<div id="day"></div>
+<div class="box" id="pass"></div>
+<div id="strip"></div>
+<div id="bar"><i></i></div>
+<div class="box" id="msg"></div><div id="help"></div>
+<div class="box" id="card"></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
+import {mergeVertices} from './vendor/utils/BufferGeometryUtils.js';
+import {Reflector} from './vendor/objects/Reflector.js';
+
+const $=id=>document.getElementById(id);
+// かなモード：漢字は読みに、カタカナはひらがなにする（長い言葉から順に置き換える）
+let kana=false;try{kana=localStorage.getItem('elevator.kana')==='1';}catch(e){}
+const YOMI=Object.entries({'申し訳':'もうしわけ','可能':'かのう','回':'かい','失礼':'しつれい','30日目':'30にちめ','30日間':'30にちかん','全30日':'ぜん30にち','脱ぐ日':'ぬぐひ','超える':'こえる','乗れました':'のれました','通勤':'つうきん','全部':'ぜんぶ','楽な台':'らくなだい','来ません':'きません','暗算':'あんざん','速さ':'はやさ','問われ':'とわれ','月末':'げつまつ','最終日':'さいしゅうび','皆勤賞':'かいきんしょう','通い切り':'かよいきり','足りない':'たりない','時は':'ときは','人）':'にん）','1人だけ':'ひとりだけ','もう一度':'もういちど','1人まで':'ひとりまで','の人':'のひと','2人':'ふたり','追い返':'おいかえ','総重量':'そうじゅうりょう','重量':'じゅうりょう','体重':'たいじゅう','自分':'じぶん','以内':'いない','全員':'ぜんいん','乗客':'じょうきゃく',
+  '乗車':'じょうしゃ','一人':'ひとり','滑り込み':'すべりこみ','神業':'かみわざ','名人':'めいじん','度胸':'どきょう','余裕':'よゆう','階段':'かいだん','積載':'せきさい',
+  '遅刻':'ちこく','合計':'ごうけい','超過':'ちょうか','得点':'とくてん','視線':'しせん','生涯':'しょうがい','長押し':'ながおし','前進':'ぜんしん','前後':'ぜんご',
+  '左右':'さゆう','出勤成功':'しゅっきんせいこう','無遅刻':'むちこく','記録':'きろく','最高':'さいこう','投稿':'とうこう','累計':'るいけい','日目':'にちめ','点':'てん','鞄':'かばん','上着':'うわぎ','靴':'くつ','脱':'ぬ','捨':'す','軽':'かる','会社員':'かいしゃいん','力士':'りきし','米俵':'こめだわら','熊':'くま','子ども':'こども','金庫':'きんこ','階段':'かいだん','選':'えら','扉':'とびら','閉':'し','下側':'したがわ','画面':'がめん','後退':'こうたい','通':'とお','荷物':'にもつ','過剰':'かじょう','敏感':'びんかん','通報':'つうほう','警察':'けいさつ','必要':'ひつよう','着直':'きなお','次の日':'つぎのひ','日間':'にちかん','無':'む','見回':'みまわ','見送':'みおく','無理':'むり','乗':'の','終':'お','番':'ばん','残':'のこ','忘':'わす','待':'ま','次':'つぎ','来':'き',
+  '先':'さき','降':'お','手':'て','私':'わたし','扉':'とびら'}).sort((a,b)=>b[0].length-a[0].length);
+const K=s=>{if(!kana)return s;for(const[k,v]of YOMI)s=s.split(k).join(v);return s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));};
+const CAP=600;
+let day=1,total=0,best=0;try{best=+localStorage.getItem('elevator.best')||0;}catch(e){}
+// 日が進むほど：扉の開く時間が短く、超過の回が増え、残りのすき間が狭くなる
+/* ---------- 30ステージ（1ステージ＝1日） ----------
+   [台の種類3つ, 超過の下限, 上限, 全員が乗ってから扉が閉まるまでの秒]
+   F=そのまま乗れる ／ S=脱げば乗れる ／ B=1人追い返せば乗れる ／ C=追い返して、さらに脱ぐ
+   超過の範囲は、S では超過そのもの、C では追い返した後に残る超過 */
+const STAGES=[
+ ['FFF',0,0,9],['SFF',5,5,9],['SFS',1,3,9],['SSF',1,5,9],['FSS',1,6,9],['SSF',3,8,8.5],['SSS',1,6,8.5],['SSS',4,9,8.5],['SSS',6,10,8],['SSS',8,12,8],
+ ['BFF',1,6,8],['FBS',1,6,8],['BSF',1,8,7.5],['SBB',1,8,7.5],['BSB',4,10,7.5],['CFF',1,3,7.5],['CSF',1,5,7],['BCS',2,8,7],['CBS',2,8,7],['CCS',3,9,7],
+ ['SBC',3,10,6.5],['CSB',4,10,6.5],['BCC',4,11,6],['SCB',5,11,6],['CCB',5,12,6],['CSC',6,12,5.5],['BCS',7,12,5.5],['CCC',5,10,5],['CCC',6,12,5],['CCC',8,12,4.5]];
+const HINT={1:'全員が乗ってから、乗りましょう',2:'超えるなら脱ぐ',7:'楽な台は来ません',10:'全部脱ぐ日',11:'脱いで足りない時は、1人だけ通せんぼ',16:'通せんぼして、さらに脱ぐ',21:'暗算の速さが問われます',26:'月末',30:'最終日'};
+const LAST=STAGES.length,stage=()=>STAGES[Math.min(day,LAST)-1],choiceTime=()=>stage()[3],margin=()=>Math.max(8,62-day*2),slack=()=>day<19?5:day<26?4.5:4;
+// 通せんぼできる回数。解禁日に3回、その後は節目ごとに1回増える
+const GRANT={11:3,15:1,20:1,25:1,30:1};let passes=0;
+const granted=d=>Object.entries(GRANT).reduce((a,[k,v])=>a+(+k<d?v:0),0);
+let saved={day:1,total:0};try{saved=JSON.parse(localStorage.getItem('elevator.stage'))||saved;}catch(e){}
+const save=()=>{saved={day,total,passes};try{localStorage.setItem('elevator.stage',JSON.stringify(saved));}catch(e){}};
+const WEIGHT={salaryman:[62,80],sumo:[140,175],rice:[122,138],bear:[88,105],granny:[72,92],child:[22,32],safe:[150,185]};
+const SLOTS=[[-.72,-1.85],[.72,-1.85],[0,-1.9],[-.72,-1.2],[.72,-1.2],[0,-1.32],[-.5,-.62],[.5,-.62]];
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#111');
+const camera=new THREE.PerspectiveCamera(70,1,.05,60);camera.rotation.order='YXZ';
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<.8?82:68;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+/* ---------- 線画風の見た目 ---------- */
+const matcap=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#a9a9a9';g.fillRect(0,0,256,256);g.fillStyle='#dcdcdc';g.beginPath();g.arc(124,120,122,0,7);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(108,96,92,0,7);g.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const LINE=new THREE.LineBasicMaterial({color:'#111'});
+const HULL=new THREE.MeshBasicMaterial({color:'#111',side:THREE.BackSide});
+HULL.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*0.006;');};
+function inkify(root,hull){
+  const meshes=[];root.traverse(o=>o.isMesh&&meshes.push(o));
+  for(const m of meshes){
+    m.material=new THREE.MeshMatcapMaterial({color:m.material.color,matcap,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,40),LINE));
+    if(hull){const g=m.geometry.clone();g.deleteAttribute('normal');g.deleteAttribute('uv');const s=mergeVertices(g,1e-4);s.computeVertexNormals();
+      const h=new THREE.Mesh(s,HULL);m.add(h);}
+  }
+}
+function board(w,h,px,x,y,z,draw,{bg='#d8d8d8',fg='#141414',round=false}={}){ // 文字を描いた板
+  const c=document.createElement('canvas');c.width=px;c.height=Math.round(px*h/w);const g=c.getContext('2d');
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const geo=round?new THREE.CircleGeometry(w/2,48):new THREE.PlaneGeometry(w,h);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m);
+  const redraw=v=>{g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.strokeStyle=g.fillStyle=fg;
+    g.textAlign='center';g.textBaseline='middle';draw(g,c.width,c.height,v);tex.needsUpdate=true;};
+  redraw();return redraw;
+}
+const font=s=>`${s}px "Yu Mincho","Hiragino Mincho ProN",serif`;
+const indicator=board(.66,.22,384,0,2.61,.087,(g,w,h,f=1)=>{g.font='bold 82px "Courier New",monospace';g.shadowColor='#fff';g.shadowBlur=14;g.fillText('▲ '+f,w/2,h/2+4);g.shadowBlur=0;},{bg:'#0b0b0b',fg:'#f2f2f2'});
+const stairSign=board(.4,.16,256,1.95,2.36,.074,(g,w,h)=>{g.font=font(62);g.fillText(K('階段'),w/2,h/2+4);},{bg:'#bcbcbc'});
+const plate=board(.3,.46,256,-1.2,1.55,.074,(g,w,h)=>{g.lineWidth=4;g.strokeRect(12,12,w-24,h-24);g.font=font(kana?44:52);g.fillText(K('積載'),w/2,h*.2);g.font=font(108);g.fillText('600',w/2,h*.52);g.font=font(52);g.fillText('kg',w/2,h*.81);},{bg:'#bcbcbc'});
+const clock=board(.57,.57,512,-1.95,2.15,.072,(g,w,h,min=57)=>{g.save();g.scale(2,2);
+  for(let i=0;i<60;i++){const a=i/30*Math.PI,r=i%5?104:92;g.lineWidth=i%5?2:7;g.beginPath();g.moveTo(128+Math.sin(a)*r,128-Math.cos(a)*r);g.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114);g.stroke();}
+  for(const[a,l,lw]of[[(8+min/60)/6*Math.PI,58,10],[min/30*Math.PI,90,5]]){g.lineWidth=lw;g.beginPath();g.moveTo(128-Math.sin(a)*16,128+Math.cos(a)*16);g.lineTo(128+Math.sin(a)*l,128-Math.cos(a)*l);g.stroke();}
+  g.beginPath();g.arc(128,128,7,0,7);g.fill();g.restore();},{bg:'#eee',round:true});
+
+const totalBoard=board(.66,.19,384,0,2.86,.087,(g,w,h,v=0)=>{g.font='bold 78px "Courier New",monospace';g.fillText(v+'kg',w/2,h/2+4);},{bg:'#0b0b0b',fg:'#f2f2f2'});
+
+/* ---------- 建物の質感 ---------- */
+let sd=9;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+function canvasTex(size,meters,draw,color=true){
+  const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/meters,1/meters);
+  t.anisotropy=8;if(color)t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const speckle=(base,n,spread,rmax)=>(g,S)=>{g.fillStyle=`rgb(${base},${base},${base})`;g.fillRect(0,0,S,S);
+  for(let i=0;i<n;i++){const v=base+(rn()-.5)*spread|0;g.fillStyle=`rgba(${v},${v},${v},.7)`;g.beginPath();g.arc(rn()*S,rn()*S,rn()*rmax+.4,0,7);g.fill();}};
+const marble=(base,veins)=>(g,S)=>{speckle(base,9000,36,2.2)(g,S);g.lineCap='round';
+  for(let i=0;i<veins;i++){let x=rn()*S,y=rn()*S,a=rn()*6.3;const v=base-30-rn()*55|0;g.strokeStyle=`rgba(${v},${v},${v},${.12+rn()*.3})`;g.lineWidth=rn()*2.2+.3;
+    g.beginPath();g.moveTo(x,y);for(let j=0;j<60;j++){a+=(rn()-.5)*.9;x+=Math.cos(a)*9;y+=Math.sin(a)*9;g.lineTo(x,y);}g.stroke();}};
+const brushed=(base,spread)=>(g,S)=>{g.fillStyle=`rgb(${base},${base},${base})`;g.fillRect(0,0,S,S);
+  for(let x=0;x<S;x++){const v=base+(rn()-.5)*spread|0;g.fillStyle=`rgba(${v},${v},${v},.85)`;g.fillRect(x,0,1,S);}
+  for(let i=0;i<1400;i++){const v=base+(rn()-.5)*spread*1.6|0;g.fillStyle=`rgba(${v},${v},${v},.35)`;g.fillRect(rn()*S,rn()*S,1,rn()*90+20);}};
+const hair=canvasTex(512,.9,brushed(235,34)),hairR=canvasTex(512,.9,brushed(200,110),false);
+const std=o=>new THREE.MeshStandardMaterial(o);
+const LOOK={
+  floor:()=>std({color:'#cfcfcf',map:canvasTex(1024,2.4,marble(196,90)),roughness:.12,metalness:0,transparent:true,opacity:.84,envMapIntensity:.25}),
+  wall:()=>std({map:canvasTex(1024,2.6,marble(214,38)),roughness:.35,envMapIntensity:.18}),
+  plaster:()=>std({map:canvasTex(512,1.5,speckle(236,5000,22,1.4)),roughness:.95,envMapIntensity:.05}),
+  steel:()=>std({color:'#c9c9c9',map:hair,roughnessMap:hairR,roughness:.36,metalness:.82,envMapIntensity:1.35}),
+  steeldark:()=>std({color:'#6a6a6a',map:hair,roughness:.34,metalness:.85,envMapIntensity:1.1}),
+  granite:()=>std({map:canvasTex(512,.9,speckle(105,16000,190,2)),roughness:.22,envMapIntensity:.4}),
+  black:()=>std({color:'#101010',roughness:.55,envMapIntensity:.2}),
+  lamp:()=>new THREE.MeshBasicMaterial({color:'#fff'}),
+  mirror:()=>std({color:'#888',roughness:.05,metalness:1}),
+  leaf:()=>std({color:'#4c4c4c',roughness:.6,side:THREE.DoubleSide,envMapIntensity:.3}),
+  pot:()=>std({color:'#8c8c8c',roughness:.3,envMapIntensity:.4}),
+};
+const texLoader=new THREE.TextureLoader(),mats={};
+function dress(o){ // 焼き込んだ光と質感を建物に貼る
+  const lm=texLoader.load(`./assets/lm_${o.name}.jpg`);lm.flipY=false;lm.channel=1;lm.colorSpace=THREE.SRGBColorSpace;
+  o.traverse(m=>{if(!m.isMesh)return;const name=m.material.name,mt=LOOK[name]();
+    if(name!=='lamp'){mt.lightMap=lm;mt.lightMapIntensity=Math.PI*2;}m.material=mt;});
+}
+// 床の映り込みと、かご奥の鏡
+const floorMirror=new Reflector(new THREE.PlaneGeometry(6,7),{textureWidth:512,textureHeight:768,color:'#777'});
+floorMirror.rotation.x=-Math.PI/2;floorMirror.position.set(0,-.002,3.56);scene.add(floorMirror);
+const carMirror=new Reflector(new THREE.PlaneGeometry(1.9,1.11),{textureWidth:640,textureHeight:384,color:'#999'});
+carMirror.position.set(0,1.635,-2.236);
+// 乗客が出てくる階段室の扉（建物の壁の手前に、闇と開き戸を重ねる）
+const STAIR_X=1.95;
+const stair=new THREE.Group();scene.add(stair);
+{const void_=new THREE.Mesh(new THREE.PlaneGeometry(.9,2.12),new THREE.MeshBasicMaterial({color:'#050505'}));void_.position.set(STAIR_X,1.06,.078);stair.add(void_);
+  const frame=new THREE.MeshBasicMaterial({color:'#666'});
+  for(const[w,h,x,y]of[[.07,2.19,-.485,1.095],[.07,2.19,.485,1.095],[1.04,.07,0,2.155]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.07),frame);m.position.set(STAIR_X+x,y,.095);stair.add(m);}}
+const leaf=new THREE.Group();leaf.position.set(STAIR_X+.45,0,.11);stair.add(leaf); // 右端が蝶番
+{// 焼き込みのない後付けの扉なので、光に頼らず面ごとの濃さを決める
+  const skin=v=>new THREE.MeshBasicMaterial({color:new THREE.Color(v,v,v).convertSRGBToLinear()});
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.9,2.11,.045),[skin(.36),skin(.36),skin(.55),skin(.3),skin(.56),skin(.48)]);panel.position.set(-.45,1.06,0);
+  const lever=new THREE.Mesh(new THREE.BoxGeometry(.14,.03,.05),std({color:'#333',metalness:.8,roughness:.3}));lever.position.set(-.77,1.02,.05);
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(.16,.6),std({color:'#222',metalness:.9,roughness:.08}));win.position.set(-.62,1.5,.025);
+  leaf.add(panel,lever,win);}
+// 足元の影
+const shadowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,4,64,64,62);
+  r.addColorStop(0,'rgba(0,0,0,.6)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+const shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false});
+// 重いほど広がる、敷居とかごの間の闇
+const gap=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),new THREE.MeshBasicMaterial({color:'#000'}));gap.rotation.x=-Math.PI/2;gap.visible=false;scene.add(gap);
+
+/* ---------- 主人公と脱衣 ---------- */
+// [部品名, 表示名, 重さ, 先に脱ぐ必要があるもの]
+const ITEMS=[['bag','鞄',5,[]],['jacket','上着',3,[]],['shoes','靴',2,[]],['pants','ズボン',1,['shoes']],['shirt','シャツ',1,['jacket']]];
+const off=new Set(),swing={value:0},litter=[],hero=new THREE.Group();scene.add(hero);
+let heroProto=null,base=60;
+function heroMaterial(src,hull,walk){ // 絵を貼った塗り／輪郭線。walk の部品は腰から下を振る
+  const m=src.clone();if(!walk&&!hull)return m;
+  m.onBeforeCompile=sh=>{sh.uniforms.swing=swing;
+    sh.vertexShader=(walk?'uniform float swing;\n':'')+sh.vertexShader.replace('#include <begin_vertex>',
+      `vec3 transformed=position${hull?'+normal*0.004':''};`+(walk?`if(transformed.y<.82){float a=swing*sign(position.x),c=cos(a),n=sin(a);vec2 q=transformed.yz-vec2(.82,0.);transformed.yz=vec2(c*q.x-n*q.y,n*q.x+c*q.y)+vec2(.82,0.);}`:''));};
+  m.customProgramCacheKey=()=>'hero'+hull+walk;return m;
+}
+function buildHero(gltf,sheet){
+  const flat={hskin:'#e4e4e0',hshirt:'#f6f6f4',htrunks:'#9a9a96',hsock:'#2a2a2a'};
+  heroProto={};
+  for(const o of [...gltf.scene.children]){
+    const id=o.name.replace(/[._]?\d+$/,'').slice(5),meshes=[];o.traverse(m=>m.isMesh&&meshes.push(m));
+    const walk=['legs','pants','shoes','socks','trunks'].includes(id);
+    for(const m of meshes){const n=m.material.name.replace(/\.\d+$/,'');
+      const paint=new THREE.MeshBasicMaterial(n==='sheet'?{map:sheet}:{color:flat[n]}),ink=new THREE.MeshBasicMaterial({color:'#111',side:THREE.BackSide});
+      const g=m.geometry.clone();g.deleteAttribute('normal');g.deleteAttribute('uv');const w=mergeVertices(g,1e-4);w.computeVertexNormals();
+      const line=new THREE.Mesh(w,heroMaterial(ink,true,false));m.material=paint;m.add(line);
+      m.userData.line=line;}
+    heroProto[id]=o.clone(true); // 脱ぎ捨てた服は、歩きの動きを持たない版を使う
+    for(const m of meshes){if(walk){m.material=heroMaterial(m.material,false,true);const l=m.children[0];l.material=heroMaterial(new THREE.MeshBasicMaterial({color:'#111',side:THREE.BackSide}),true,true);}}
+    o.userData.id=id;hero.add(o);
+  }
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadowMat);sh.rotation.x=-Math.PI/2;sh.position.y=.006;hero.add(sh);
+}
+function wear(){ // 下に着ているものは、上を脱ぐまで隠す
+  for(const c of hero.children){const id=c.userData.id;if(!id)continue;
+    c.visible=id==='shirt'||id==='collar'?off.has('jacket')&&!off.has('shirt'):id==='body'?off.has('shirt'):id==='legs'||id==='trunks'?off.has('pants'):
+      id==='socks'?off.has('shoes'):!off.has(id);}
+}
+const canStrip=([id,,,need])=>!off.has(id)&&need.every(n=>off.has(n))&&['wait','open','board','choice'].includes(st);
+function showWeight(){me=base+ITEMS.reduce((a,[id,,w])=>a+(off.has(id)?0:w),0);gauge('me','あなた',me,'kg');}
+function refreshStrip(){ITEMS.forEach((it,i)=>{const b=$('strip').children[i],gone=off.has(it[0]),dis=!canStrip(it);
+  if(b.disabled!==dis)b.disabled=dis;b.classList.toggle('gone',gone);const h=K(it[1])+'<br>−'+it[2]+'kg';if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}});}
+function strip(i){ // ズバッと脱ぎ捨てる
+  const it=ITEMS[i];if(!it||!canStrip(it))return false;
+  const[id,name,w]=it;off.add(id);wear();showWeight();sfx.rip();shake=.02;
+  const piece=heroProto[id].clone(true),c=new THREE.Box3().setFromObject(piece).getCenter(new THREE.Vector3()),half=c.clone();
+  piece.position.sub(c);const g=new THREE.Group();g.add(piece);
+  g.rotation.y=hero.rotation.y;g.position.copy(c).applyAxisAngle(new THREE.Vector3(0,1,0),hero.rotation.y).add(hero.position);scene.add(g);
+  const side=Math.random()<.5?-1:1;
+  litter.push({g,age:0,down:id==='pants'?.22:0,done:false,v:new THREE.Vector3(side*rnd(1.1,1.9),rnd(2.2,3.2),rnd(-.2,.9)),spin:new THREE.Vector3(rnd(-9,9),rnd(-6,6),side*rnd(5,10))});
+  msg(`（${name}を${id==='bag'?'捨てた':'脱いだ'} −${w}kg）`);return true;
+}
+ITEMS.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.addEventListener('pointerdown',e=>{e.preventDefault();strip(i);});$('strip').appendChild(b);});
+function fly(dt){
+  for(const p of litter){p.age+=dt;if(p.done)continue;
+    if(p.down>0){p.down-=dt;p.g.position.y=Math.max(.2,p.g.position.y-dt*2.6);p.g.scale.y=Math.max(.5,p.g.scale.y-dt*2.4);continue;} // ストンと落ちてから蹴り飛ばす
+    p.v.y-=9.8*dt;p.g.position.addScaledVector(p.v,dt);p.g.rotation.x+=p.spin.x*dt;p.g.rotation.y+=p.spin.y*dt;p.g.rotation.z+=p.spin.z*dt;
+    p.g.position.x=THREE.MathUtils.clamp(p.g.position.x,-2.7,2.7);p.g.position.z=THREE.MathUtils.clamp(p.g.position.z,.3,6.4);
+    if(p.g.position.y<.09&&p.v.y<0){p.done=true;p.g.position.y=.05;p.g.rotation.set(Math.PI/2,0,p.g.rotation.z);p.g.scale.set(1,.35,.3);sfx.thud(20);}
+  }
+}
+function clearLitter(){for(const p of litter)scene.remove(p.g);litter.length=0;}
+
+/* ---------- 読み込み ---------- */
+const protos={},car=new THREE.Group();scene.add(car);car.add(carMirror);let doorL,doorR,ready=false;
+const loader=new GLTFLoader();
+const sheetLoad=new THREE.TextureLoader().loadAsync('./assets/hero_sheet.webp');
+Promise.all([loader.loadAsync('./assets/env.glb'),loader.loadAsync('./assets/elevator.glb'),loader.loadAsync('./assets/hero.glb'),sheetLoad]).then(([env,people,heroGltf,sheet])=>{
+  sheet.flipY=false;sheet.colorSpace=THREE.SRGBColorSpace;sheet.anisotropy=8;buildHero(heroGltf,sheet);
+  for(const o of [...env.scene.children]){o.name=o.name.replace(/[._]?\d+$/,''); // Blender側の連番を外す
+    dress(o);
+    if(o.name==='car')car.add(o);else{scene.add(o);if(o.name==='doorL')doorL=o;if(o.name==='doorR')doorR=o;}}
+  for(const o of [...people.scene.children])if(o.name.startsWith('ch_')){inkify(o,true);
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadowMat);s.rotation.x=-Math.PI/2;s.position.y=.006;o.add(s);
+    protos[o.name.slice(3)]=o;}
+  // 出来上がった室内そのものを金属の映り込みに使う
+  doorL.position.x=-1.185;doorR.position.x=1.185;
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(scene,0,.05,30,{position:new THREE.Vector3(0,1.5,.5),size:512}).texture;pm.dispose();
+  doorL.position.x=-.405;doorR.position.x=.405;
+  ready=true;title();applyKana();
+}).catch(e=>{card('<h1>読み込み失敗</h1>ローカルサーバー経由で開いてください。');console.error(e);});
+
+/* ---------- 音 ---------- */
+let AC;
+// BGM「最後のエレベーター」。最初の操作のあとから流し、失敗した時は黙る
+const bgm=new Audio('./bgm/bgm.mp3');bgm.loop=true;bgm.volume=.35;bgm.preload='auto';let bgmOn=false;
+function music(){const want=bgmOn&&!document.hidden&&!['buzz','report','over','late'].includes(st);
+  if(want&&bgm.paused)bgm.play().catch(()=>{});else if(!want&&!bgm.paused)bgm.pause();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
+function tone(f,d,type='sine',v=.15,when=0,f2){if(!AC)return;const t=AC.currentTime+when,o=AC.createOscillator(),a=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(AC.destination);o.start(t);o.stop(t+d);}
+const sfx={siren(){for(let i=0;i<4;i++){tone(960,.45,'sine',.1,i*.9);tone(720,.45,'sine',.1,.45+i*.9);}},rip(){tone(1500,.16,'sawtooth',.07,0,180);tone(600,.1,'square',.04,.03,90);},knob(){tone(900,.05,'square',.05);tone(180,.5,'sawtooth',.025,.05,120);},latch(){tone(130,.12,'square',.09,0,60);},ding(){tone(1319,.9,'sine',.12);tone(1047,1.2,'sine',.12,.35);},door(){tone(90,.6,'sawtooth',.04,0,70);},
+  thud(w){tone(110,.25,'sine',.15+w/400,0,40);},creak(l){tone(420-l*.4,.45,'sawtooth',.035,.08,200);},step(){tone(140,.08,'triangle',.1,0,70);},
+  buzzer(){tone(196,1.3,'square',.16);tone(207,1.3,'sawtooth',.14);}};
+
+/* ---------- 進行 ---------- */
+let me=68,safeAt=[],shown=-1,sinkV=0,st='load',t=0,elev=0,riders=[],plan=[],load=0,sink=0,door=0,shake=0,result=0,score=0,stepT=0,press=false,dragged=0;
+const pos=new THREE.Vector3(0,1.6,3.2);let spinT=0,spinFrom=null;let yaw=0,pitch=-.06;
+let msgRaw='',cardRaw='';
+const msg=s=>{msgRaw=s;$('msg').textContent=K(s);$('msg').style.display=s?'':'none';};
+function gauge(id,label,num,unit){const el=$(id),h=`<small>${K(label)}</small><b>${num}</b><i>${unit}</i>`;
+  if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
+const card=h=>{cardRaw=h||'';$('card').innerHTML=K(cardRaw);$('card').style.pointerEvents=cardRaw.includes('btns')?'auto':'none';$('card').style.display=h?'':'none';};
+function applyKana(){ // 表示中の文字をすべて書き直す
+  msg(msgRaw);card(cardRaw);stairSign();plate();shown=-1;$('total').dataset.h='';$('buzz').textContent=K('ブーーー');
+  $('kana').textContent=kana?'かんじ':'かな';$('dayTag').textContent=K(`${day}日目 / ${LAST}`);showWeight();}
+$('kana').addEventListener('click',()=>{kana=!kana;try{localStorage.setItem('elevator.kana',kana?'1':'0');}catch(e){}applyKana();$('kana').blur();});
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function lineup(kind){
+  const k=Object.keys(WEIGHT),heavy=['sumo','safe','rice','bear'],[,lo,hi]=stage();
+  const pick=list=>{const type=list[Math.floor(Math.random()*list.length)];return{type,w:Math.round(rnd(...WEIGHT[type]))};};
+  for(let i=0;i<60000;i++){const n=4+Math.floor(Math.random()*4),a=[];
+    for(let j=0;j<n;j++)a.push(pick(j===n-1&&(kind==='B'||kind==='C')?heavy:k));
+    const sum=a.reduce((x,r)=>x+r.w,0),last=a[n-1].w,E=sum+me-CAP;
+    if(a.filter(r=>r.type==='sumo'||r.type==='safe').length>2)continue;
+    if(kind==='F'){if(E<=0&&E>=-margin())return a;continue;}
+    if(sum-(kind==='S'?0:last)>CAP)continue;
+    if(kind==='S'){if(E>=lo&&E<=hi)return a;continue;}
+    const R=E-last; // 最後の人を追い返した後の超過
+    if(E<13)continue; // 脱いで足りる台にはしない
+    if(kind==='B'?R<=0&&R>=-margin():R>=lo&&R<=hi)return a;
+  }
+  console.warn('lineup fallback',day,kind);return[{type:'salaryman',w:70},{type:'child',w:25},{type:'granny',w:80},{type:'bear',w:95}];
+}
+const go=s=>{st=s;t=0;};
+let stairOpen=0;
+function clearRiders(){for(const r of riders)scene.remove(r.obj);riders=[];load=0;}
+function title(){reported='';go('title');clearRiders();elev=0;door=0;sink=0;stairOpen=0;leaf.rotation.y=0;pos.set(0,1.6,3.2);yaw=0;pitch=-.2;hero.rotation.y=Math.PI;spinFrom=null;off.clear();clearLitter();wear();clock(57);indicator(1);msg('');
+  card(`<h1>あと一人乗れます</h1>全員が乗り終わったら<br>あなたの番。<br>総重量＋自分の体重が<br>600kg以内なら乗れる。<br>どうしても乗りたいなら<br>荷物を捨てて軽くなりますか・・<br><b>でも乗客は<br>過剰な脱ぎすぎに敏感です。</b><br>全${LAST}日。<br>ブザー・遅刻・通報で<br>ゲームオーバー。<br>${saved.day>1?`<div class="btns"><button type="button" data-day="${saved.day}" data-total="${saved.total}" data-pass="${saved.passes??granted(saved.day)}">つづきから（${saved.day}日目）</button><button type="button" data-day="1" data-total="0" data-pass="0">1日目から</button></div>`:'<b>タップしてスタート</b>'}`);}
+function start(n=1,sum=0,left){day=n;total=sum;passes=left??(saved.day===n&&saved.passes!==undefined?saved.passes:granted(n));startDay();}
+function startDay(){card('');if(['over','late','buzz','report'].includes(st))bgm.currentTime=0;base=50+Math.floor(Math.random()*23);elev=0;door=0;sink=0;sinkV=0;stairOpen=0;leaf.rotation.y=0;pos.set(0,1.6,3.2);yaw=0;pitch=-.2;hero.rotation.y=Math.PI;spinFrom=null;off.clear();clearLitter();wear();indicator(1);
+  save();passes+=GRANT[day]||0;
+  if(!/[FS]/.test(stage()[0])&&passes<1)passes=1; // 通せんぼ必須の日に手持ち0で詰まないように
+  $('day').innerHTML=K(day+'日目')+(HINT[day]?`<small>${K(HINT[day])}</small>`:'');$('dayTag').textContent=K(`${day}日目 / ${LAST}`);
+  next();}
+// 終了画面：続いた日数が記録
+function finish(title,body){
+  const n=day-1,record=n>best;if(record){best=n;try{localStorage.setItem('elevator.best',n);}catch(e){}}
+  const where=/^(localhost|127\.)/.test(location.hostname)?'':' '+location.origin+location.pathname;
+  const share=encodeURIComponent(`エレベータ通勤、${n}日間 無遅刻無ブザーでした（累計${total}点） #あと一人乗れます${where}`);
+  card(`<h1>${title}</h1>${body}<br><b>記録 ${n}日間</b>${record?'（最高記録！）':''}<br>累計 ${total}点 ／ 最高 ${best}日間<br><small>${stamp()}</small>
+  <div class="btns"><a href="https://twitter.com/intent/tweet?text=${share}" target="_blank" rel="noopener">Xに投稿</a><a href="https://www.threads.net/intent/post?text=${share}" target="_blank" rel="noopener">Threadsに投稿</a>${day<=LAST?`<button type="button" data-day="${day}" data-total="${saved.total}" data-pass="${saved.passes}">もう一度 ${day}日目</button>`:''}<button type="button" data-title>タイトルへ</button></div>`);
+}
+function next(){clearRiders();turned=0;reported='';const redress=off.size>0;off.clear();clearLitter();wear();if(!redress)base=50+Math.floor(Math.random()*23);showWeight();spinFrom=null;
+  plan=lineup(stage()[0][elev]);clock(57+elev);go('wait');msg(redress?'（着直した。次を待とう……）':elev?'（次を待とう……）':'（……来た）');}
+function weightTag(w){ // 頭の上の重さの札
+  const c=document.createElement('canvas');c.width=192;c.height=96;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,192,96);g.fillStyle='#111';g.fillRect(6,6,180,84);
+  g.fillStyle='#fff';g.font="bold 58px 'Arial Black',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(w+'kg',96,52);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(.56,.28,1);s.renderOrder=5;return s;
+}
+function spawn(){ // 階段室の闇の中に現れ、扉を抜けて歩いてくる
+  const i=riders.length,p=plan[i],obj=protos[p.type].clone(true),part={};
+  obj.traverse(o=>{const m=/_(legL|legR|armL|armR)$/.exec(o.name);if(m)part[m[1]]=o;});
+  const slot=SLOTS[i];
+  const tag=weightTag(p.w);tag.position.y=new THREE.Box3().setFromObject(protos[p.type]).max.y+.22;obj.add(tag);
+  const path=[[STAIR_X,-.55],[STAIR_X-.08,.75],[slot[0]*.25+.25,.8],[slot[0]*.25,.15],slot];
+  obj.position.set(path[0][0],0,path[0][1]);obj.rotation.y=0;scene.add(obj);
+  riders.push({obj,part,tag,type:p.type,w:p.w,path,leg:1,block:0,held:false,quit:false,gone:false,turn:0,arrived:false,landed:false,phase:Math.random()*6});
+}
+// 当たり判定の半径（大きい人ほど通れない）
+const RAD={sumo:.46,safe:.44,rice:.44,bear:.4,child:.24},ME=.28,PATIENCE=2.5;
+const NAME={salaryman:'会社員',sumo:'力士',rice:'米俵の人',bear:'熊',granny:'おばあさん',child:'子ども',safe:'金庫の人'};
+function pushOut(p,cx,cz,R){ // p を (cx,cz) の円の外へ押し出す
+  let dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d>=R)return false;
+  if(d<1e-3){dx=0;dz=1;d=1;}p.x=cx+dx/d*R;p.z=cz+dz/d*R;return true;
+}
+function giveUp(r){if(st==='report'||st==='over')return;const p=r.obj.position;r.quit=true;r.held=false;r.leg=1;
+  r.path=[[p.x,p.z],[STAIR_X-.08,Math.max(.75,p.z)],[STAIR_X,-.55]];msg(`（${NAME[r.type]}は階段を選んだ）`);
+  passes=Math.max(0,passes-1);
+  if(++turned>=2){reported='2人も追い返しました。<br>「通せんぼは、<br>1人まででしょう？」';called=false;go('report');}}
+let shoved=-9;
+function walk(r,dt){
+  const p=r.obj.position,R=(RAD[r.type]||.32)+ME;
+  // 扉が閉まり始めたら外の人は立ち止まる。前の人が詰まっていれば後ろも待つ
+  r.held=false;
+  if(!r.quit&&p.z>.05){
+    if(st==='close'||st==='report'||st==='over')return false;
+    if(riders.some(q=>q!==r&&q.held&&!q.quit&&riders.indexOf(q)<riders.indexOf(r)&&Math.hypot(q.obj.position.x-p.x,q.obj.position.z-p.z)<.75)){r.held=true;return false;}
+  }
+  let step=dt*1.75,blocked=false;
+  while(step>0){
+    const[tx,tz]=r.path[r.leg],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
+    if(d>1e-4){const a=Math.atan2(dx,dz);let da=a-r.obj.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));r.obj.rotation.y+=da*Math.min(1,dt*9);}
+    const last=r.leg>=r.path.length-1;
+    const reach=d<=step;
+    if(reach){p.x=tx;p.z=tz;step-=d;}else{p.x+=dx/d*step;p.z+=dz/d*step;step=0;}
+    if(!r.quit&&p.z>-.15&&passes<1){ // 回数がなければ、こちらが押しのけられる
+      if(pushOut(pos,p.x,p.z,R)){pos.z=Math.max(pos.z,.45);if(t-shoved>2){shoved=t;msg('（失礼、通りますよ）');}}
+    }else if(!r.quit&&p.z>-.15&&pushOut(p,pos.x,pos.z,R)){
+      if(p.z<.2)p.x=THREE.MathUtils.clamp(p.x,-.5,.5); // 扉の枠は抜けない
+      blocked=Math.hypot(tx-p.x,tz-p.z)>d-dt*.6; // 回り込めずに進めていない
+      if(r.leg===2&&Math.hypot(tx-pos.x,tz-pos.z)<R)r.leg++; // 立っている場所は目指さない
+      break;
+    }
+    if(!reach)break;
+    if(last){if(r.quit){r.gone=true;scene.remove(r.obj);}else r.arrived=true;break;}
+    r.leg++;
+  }
+  if(blocked){r.held=true;r.block+=dt;if(r.block<dt*1.5)msg('（すみません、通してください）');if(r.block>PATIENCE)giveUp(r);}
+  return !blocked;
+}
+function rider(r,dt){
+  if(r.gone)return;
+  if(!r.arrived){
+    const moving=walk(r,dt);
+    r.phase+=dt*10;const sw=r.arrived||!moving?0:Math.sin(r.phase)*.5;
+    r.part.legL.rotation.x=sw;r.part.legR.rotation.x=-sw;if(r.type!=='safe'){r.part.armL.rotation.x=-sw*.7;r.part.armR.rotation.x=sw*.7;}
+  }else{
+    if(!r.landed){r.landed=true;r.tag.visible=false;load+=r.w;sfx.thud(r.w);shake=r.w/1500;sinkV+=r.w/260; /* ガクン */if(load>400)sfx.creak(load);r.a0=r.obj.rotation.y;}
+    r.turn=Math.min(1,r.turn+dt*1.6);
+    const thrown=litter.find(p=>p.age<.9),look=thrown?thrown.g.position:pos; // 脱ぎ捨てた服は目で追う
+    let d=Math.atan2(look.x-r.obj.position.x,look.z-r.obj.position.z)-r.a0;d=Math.atan2(Math.sin(d),Math.cos(d));
+    r.obj.rotation.y=r.a0+d*r.turn; // 全員がこちらを見る
+    if(r.turn>=1)r.a0=r.a0+d;
+  }
+  const inCar=r.obj.position.z<0&&Math.abs(r.obj.position.x)<1.2;
+  r.obj.position.y=(inCar?-sink:0)+(r.arrived?0:Math.abs(Math.sin(r.phase))*.03);
+}
+let reported='',turned=0,called=false;
+function judge(){
+  spinT=0;called=false;spinFrom=camera.position.clone().sub(new THREE.Vector3(pos.x,1.62-sink,pos.z));
+  result=CAP-load-me;msg('');
+  load+=me;
+  // 脱いだ物を1つ着たままでも乗れたなら、脱ぎすぎ
+  const excess=result>=0?ITEMS.filter(([id,,w])=>off.has(id)&&w<=result).sort((a,b)=>a[2]-b[2])[0]||null:null;
+  if(result<0){go('buzz');sfx.buzzer();}else if(excess){reported=`残り ${result}kg<br>「その${excess[1]}、<br>脱ぐ必要ありました？」`;go('report');sfx.thud(me);shake=.07;sinkV+=me/200;}else{score=Math.max(0,1000-result*12)+Math.round((choiceTime()-t)*100);total+=score;go('safe');sfx.thud(me);shake=.07;sinkV+=me/200;}
+}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+const rank=m=>m<=3?'神業の滑り込み':m<=10?'名人の乗車':m<=30?'なかなかの度胸':'余裕の乗車';
+const keys={};
+const canEnter=()=>st==='choice';
+let walkT=0;
+function move(dt){
+  if(!['wait','open','board','choice','close'].includes(st)){swing.value=0;return;}
+  let f=(keys.KeyW||keys.ArrowUp||press&&!back?1:0)-(keys.KeyS||keys.ArrowDown||press&&back?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  if(!f&&!s){swing.value*=.8;let d=Math.PI-hero.rotation.y;hero.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*6);return;}
+  const v=1.6*dt/Math.hypot(f,s),sy=Math.sin(yaw),cy=Math.cos(yaw);
+  pos.x=THREE.MathUtils.clamp(pos.x+(-sy*f+cy*s)*v,-2.7,2.7);
+  let z=pos.z+(-cy*f-sy*s)*v;const inDoor=canEnter()&&Math.abs(pos.x)<.62;
+  pos.z=THREE.MathUtils.clamp(z,inDoor?-.6:.45,6.6);
+  for(const r of riders){const q=r.obj.position;if(!r.quit&&!r.arrived&&q.z>0)pushOut(pos,q.x,q.z,(RAD[r.type]||.32)+ME-.02);}
+  stepT-=dt;if(stepT<=0){sfx.step();stepT=.45;}
+  walkT+=dt*7;swing.value=Math.sin(walkT)*.42;
+  const a=Math.atan2(-sy*f+cy*s,-cy*f-sy*s)-hero.rotation.y;hero.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*10);
+}
+const headPos=new THREE.Vector3(),aim=new THREE.Quaternion(),ahead=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.04,0,0));
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+function view(dt){
+  const jx=(Math.random()-.5)*shake,jy=(Math.random()-.5)*shake,dip=pos.z<-.05?sink:0;
+  hero.position.set(pos.x,-dip+Math.abs(Math.sin(walkT))*swing.value*swing.value*.15,pos.z);
+  headPos.set(pos.x,1.62-dip,pos.z);
+  if(!spinFrom){ // 少し後ろの右肩ごし
+    const o=new THREE.Vector3(.8*Math.min(1,camera.aspect*1.2),0,2.1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+    camera.position.set(THREE.MathUtils.clamp(pos.x+o.x,-2.8,2.8)+jx,2.1-dip+jy,Math.min(6.85,pos.z+o.z));
+    camera.rotation.set(pitch,yaw,0);hero.visible=true;for(const r of riders)r.obj.visible=true;return;
+  }
+  // 乗ったらこちらへ向き直り、周りを一周して目の中へ
+  spinT+=dt;const e=smooth((spinT-.25)/2.3);
+  hero.rotation.y+=Math.atan2(Math.sin(-hero.rotation.y),Math.cos(-hero.rotation.y))*Math.min(1,dt*7);
+  const r0=Math.hypot(spinFrom.x,spinFrom.z),a0=Math.atan2(spinFrom.x,spinFrom.z),a=a0+(Math.PI*2-a0)*e,r=e<.75?r0+(1-r0)*(e/.75):1-(e-.75)/.25; // 終盤で一気に目の中へ
+  // 扉の枠や壁の外へ出ないように、場所ごとに左右の幅を抑える
+  const cz=headPos.z+Math.cos(a)*r,wide=cz>.6?2.8:cz>-.15?.6:1.0;
+  camera.position.set(THREE.MathUtils.clamp(headPos.x+Math.sin(a)*r,-wide,wide)+jx,headPos.y+spinFrom.y*(1-e)+jy,Math.max(-2.1,cz));
+  camera.lookAt(headPos.x,headPos.y-.25*(1-e),headPos.z-.001);aim.copy(camera.quaternion);
+  camera.quaternion.copy(aim).slerp(ahead,smooth((e-.65)/.35));
+  hero.visible=camera.position.distanceTo(headPos)>.5;
+  for(const q of riders)q.obj.visible=Math.hypot(q.obj.position.x-camera.position.x,q.obj.position.z-camera.position.z)>.38; // 目の前を横切る人は消す
+}
+function update(dt){
+  if(!ready)return;music();t+=dt;shake*=Math.pow(.02,dt);move(dt);
+  // ばねで揺れながら沈む
+  sinkV+=((load/CAP*.22-sink)*190-sinkV*9)*dt;sink+=sinkV*dt;
+  let open=door;
+  if(st==='wait'){indicator(Math.min(4,1+Math.floor(t*1.8)));if(t>(elev===0&&HINT[day]?3.8:2)){go('open');sfx.ding();sfx.door();}}
+  else if(st==='open'){open=Math.min(1,door+dt*1.3);if(t>1){go('board');msg('（お先にどうぞ……）');}}
+  else if(st==='board'){
+    if(riders.length<plan.length&&t>.7+riders.length*1.2+(riders.length===plan.length-1?1.2:0))spawn(); // 扉が開いてから一人ずつ
+    if(riders.length===plan.length&&riders.every(r=>r.quit||r.turn>=1)){go('choice');msg('（……いけるか？）');sfx.ding();}
+    else if(t>.7+plan.length*1.2+1.2+slack()){go('close');sfx.door();msg('（扉が閉まります）');}
+  }else if(st==='choice'){
+    if(pos.z<-.3)judge();
+    else if(t>choiceTime()){go('close');sfx.door();msg('（お先にどうぞ）');}
+  }else if(st==='close'){open=Math.max(0,door-dt*1.1);if(t>1.8){elev++;if(elev>=3){go('late');clock(60);msg('');
+      finish('遅刻','9:00になりました。<br>階段という手もありました。');}else next();}}
+  else if(st==='buzz'){
+    if(t>2.6)msg(t<3.6?'…………。':'（……降ります）');
+    if(t>3.6)pos.z+=(2.2-pos.z)*dt*.35; // やけに遅い足取りで降りる
+    if(t>6.5){go('over');msg('');finish('申し訳ございませんでした',`超過 ${-result}kg<br>乗客の視線は<br>生涯忘れられないでしょう。`);}
+  }else if(st==='report'){
+    if(t>2.6&&!called){called=true;sfx.siren();}
+    if(t>1.4)msg(t<2.6?'…………。':'（もしもし、警察ですか）');
+    if(t>5.4){go('over');msg('');finish('通報されました',reported);}
+  }else if(st==='safe'&&t>3.2&&!cardRaw){msg('');
+    if(day>=LAST){const last=result;day++;go('over');finish('皆勤賞',`${LAST}日間、通い切りました。<br>最後は残り ${last}kg。`);saved={day:1,total:0};try{localStorage.removeItem('elevator.stage');}catch(e){}}
+    else card(`<h1>出勤成功</h1><b>残り ${result}kg</b><br>${rank(result)}<br>得点 <b>${score}</b><br><small>合計 ${load}kg ・ 累計 ${total}点</small><br>タップで${day+1}日目へ`);}
+  door=open;
+  // 最後の一人が出終わるまで階段室の扉を開けておく
+  const want=(st==='board'&&(riders.length<plan.length||riders.some(r=>!r.gone&&!r.arrived&&r.obj.position.z<.9&&Math.abs(r.obj.position.x-STAIR_X)<.7)))?1:0;
+  if(want&&stairOpen===0)sfx.knob();
+  const before=stairOpen;stairOpen=THREE.MathUtils.clamp(stairOpen+(want?1:-1)*dt*2.2,0,1);
+  if(before>0&&stairOpen===0)sfx.latch();
+  leaf.rotation.y=stairOpen*stairOpen*(3-2*stairOpen)*1.75;
+  if(doorL){doorL.position.x=-.405-door*.78;doorR.position.x=.405+door*.78;}
+  car.position.y=-sink;for(const r of riders)rider(r,dt);
+  const sum=Math.round(load);if(sum!==shown){shown=sum;totalBoard(sum);}
+  const rest=st==='board'?plan.length-riders.filter(r=>r.arrived||r.quit).length:0;
+  gauge('total',rest?`総重量（あと${rest}人）`:'総重量',sum,`/ ${CAP}kg`);
+  const ph=`${K('通せんぼ可能')}<b>${passes}</b>${K('回')}`;if($('pass').dataset.h!==ph){$('pass').dataset.h=ph;$('pass').innerHTML=ph;}
+  $('pass').classList.toggle('none',passes<1);$('pass').style.display=['title','load'].includes(st)?'none':'block';
+  $('total').classList.toggle('over',sum>CAP);$('total').style.display=['title','load','late'].includes(st)?'none':'block';
+  $('me').style.display=st==='title'||st==='load'?'none':'';
+  gap.visible=door>.05&&sink>.004;const gw=sink*2.4;gap.scale.y=Math.max(gw,.001);gap.position.set(0,-sink+.005,-.06-gw/2);
+  fly(dt);view(dt);
+  $('strip').style.display=['wait','open','board','choice'].includes(st)?'flex':'none';refreshStrip();
+  const bz=st==='buzz'||st==='over';const police=(st==='report'&&t>2.6)||(st==='over'&&!!reported);$('red').classList.toggle('police',police);$('red').style.opacity=police?.6:bz?.85:0;$('day').style.display=st==='wait'&&elev===0&&t<(HINT[day]?3.6:1.8)?'block':'none';
+  $('dayTag').style.display=['title','load'].includes(st)?'none':'block';
+  $('buzz').style.display=st==='buzz'&&t<1.5?'block':'none';
+  $('bar').style.display=st==='choice'?'block':'none';$('bar').firstChild.style.width=Math.max(0,1-t/choiceTime())*100+'%';
+  $('help').textContent=K(['wait','open','board','choice'].includes(st)?(matchMedia('(pointer:coarse)').matches?'長押しで前進（画面の下側なら後退） ／ 下のボタンで脱ぐ':'W/S・長押しで前後 ／ A/Dで左右 ／ 1〜5で脱ぐ'):'');
+}
+
+/* ---------- 入力 ---------- */
+let pid=null,px=0,py=0,holdTimer=0,back=false;
+function tap(){
+  bgmOn=true;
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}AC&&AC.resume();
+  if(st==='title'){start();return true;}
+  if(st==='safe'&&t>3.6&&day<LAST){day++;startDay();return true;}
+}
+function sound(){bgmOn=true;if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}AC&&AC.resume();}
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){sound();start(+b.dataset.day,+b.dataset.total,b.dataset.pass===undefined||b.dataset.pass==='undefined'?undefined:+b.dataset.pass);}else if(e.target.closest('[data-title]'))title();});
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null||tap())return;pid=e.pointerId;px=e.clientX;py=e.clientY;dragged=0;back=e.clientY>innerHeight*.7;
+  holdTimer=setTimeout(()=>{if(dragged<12)press=true;},180);});
+addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;dragged+=Math.abs(dx)+Math.abs(dy);
+  yaw=THREE.MathUtils.clamp(yaw+dx*.004,-.7,.7);pitch=THREE.MathUtils.clamp(pitch+dy*.003,-.55,.15);});
+const release=e=>{if(e&&e.pointerId!==undefined&&e.pointerId!==pid)return;
+  pid=null;press=false;clearTimeout(holdTimer);};
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+addEventListener('blur',()=>{release();for(const k in keys)keys[k]=false;});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();tap();}keys[e.code]=true;const n=/^(Digit|Numpad)([1-5])$/.exec(e.code);if(n&&!e.repeat)strip(+n[2]-1);});
+addEventListener('keyup',e=>keys[e.code]=false);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+let last=performance.now();
+renderer.setAnimationLoop(now=>{const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;update(dt);renderer.render(scene,camera);});
+// 動作確認用
+window.dbg={bgm:()=>({paused:bgm.paused,time:+bgm.currentTime.toFixed(2),dur:+(bgm.duration||0).toFixed(1),err:bgm.error&&bgm.error.code}),put:(x,z)=>{pos.x=x;pos.z=z;},who:()=>riders.map(r=>({t:r.type,arr:r.arrived,gone:r.gone,block:+r.block.toFixed(1)})),strip,off:()=>[...off],cam:()=>camera.position.toArray().map(v=>+v.toFixed(2)),step(sec){for(let i=0;i<sec*30;i++)update(1/30);renderer.render(scene,camera);return this.state();},
+  state:()=>({st,t,load,me,score,sink,elev,z:pos.z,riders:riders.map(r=>r.type),ready}),tap,walk:v=>press=v,title,day:()=>({day,total,best,saved,passes}),start,plan:()=>plan.map(p=>p.w),kind:()=>stage()[0][elev],judge:()=>({result,reported,base})};
+</script></body></html>
