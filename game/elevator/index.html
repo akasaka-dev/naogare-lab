@@ -404,7 +404,7 @@ function walk(r,dt){
   // 扉が閉まり始めたら外の人は立ち止まる。前の人が詰まっていれば後ろも待つ
   r.held=false;
   if(!r.quit&&p.z>.05){
-    if(st==='close'||st==='report'||st==='over'||st==='boss')return false;
+    if(st==='close'||st==='full'||st==='report'||st==='over'||st==='boss')return false;
     if(riders.some(q=>q!==r&&q.held&&!q.quit&&riders.indexOf(q)<riders.indexOf(r)&&Math.hypot(q.obj.position.x-p.x,q.obj.position.z-p.z)<.75)){r.held=true;return false;}
   }
   let step=dt*(r.type==='porter'?2.1:1.75),blocked=false;
@@ -430,6 +430,12 @@ function walk(r,dt){
     if(r.type==='boss'){if(r.block>BOSS_PATIENCE)lateBoss();}else if(r.block>PATIENCE)giveUp(r);}
   return !blocked;
 }
+// 乗客だけで600kgを超えた：ブザーが鳴り、超えた本人が降りて、エレベータは行ってしまう
+let over=null;
+function overflow(r){over=r;go('full');sfx.buzzer();shake=.05;msg('（重量オーバーです）');}
+function leave(r){ // かごから出て、階段へ
+  const p=r.obj.position;r.quit=true;r.arrived=false;r.tag.visible=true;load-=r.w;sinkV-=r.w/400;
+  r.path=[[p.x,p.z],[0,-.45],[.15,.5],[STAIR_X-.08,.75],[STAIR_X,-.55]];r.leg=1;msg(`（${NAME[r.type]}が降りていく……）`);}
 function rider(r,dt){
   if(r.gone)return;
   if(!r.arrived){
@@ -440,7 +446,8 @@ function rider(r,dt){
     const sw=r.arrived||!moving?0:Math.sin(r.phase)*.5;
     r.part.legL.rotation.x=sw;r.part.legR.rotation.x=-sw;if(r.type!=='safe'&&r.type!=='porter'){r.part.armL.rotation.x=-sw*.7;r.part.armR.rotation.x=sw*.7;}
   }else{
-    if(!r.landed){r.landed=true;r.tag.visible=false;load+=r.w;sfx.thud(r.w);shake=r.w/1500;sinkV+=r.w/260; /* ガクン */if(load>400)sfx.creak(load);r.a0=r.obj.rotation.y;}
+    if(!r.landed){r.landed=true;r.tag.visible=false;load+=r.w;sfx.thud(r.w);shake=r.w/1500;sinkV+=r.w/260; /* ガクン */if(load>400)sfx.creak(load);r.a0=r.obj.rotation.y;
+      if(load>CAP&&(st==='board'||st==='close'))overflow(r);}
     r.turn=Math.min(1,r.turn+dt*1.6);
     const thrown=litter.find(p=>p.age<.9),look=thrown?thrown.g.position:pos; // 脱ぎ捨てた服は目で追う
     let d=Math.atan2(look.x-r.obj.position.x,look.z-r.obj.position.z)-r.a0;d=Math.atan2(Math.sin(d),Math.cos(d));
@@ -465,7 +472,7 @@ const keys={};
 const canEnter=()=>st==='choice';
 let walkT=0;
 function move(dt){
-  if(!['wait','open','board','choice','close'].includes(st)){swing.value=0;return;}
+  if(!['wait','open','board','full','choice','close'].includes(st)){swing.value=0;return;}
   let f=(keys.KeyW||keys.ArrowUp||press&&!back?1:0)-(keys.KeyS||keys.ArrowDown||press&&back?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   if(stick){f=-stick.y;s=stick.x;}
   if(!f&&!s){swing.value*=.8;let d=Math.PI-hero.rotation.y;hero.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*6);return;}
@@ -516,7 +523,10 @@ function update(dt){
   }else if(st==='choice'){
     if(pos.z<-.3)judge();
     else if(t>choiceTime()){go('close');sfx.door();msg('（お先にどうぞ）');}
-  }else if(st==='close'){open=Math.max(0,door-dt*1.1);if(t>1.8){elev++;if(elev>=3){go('late');clock(60);msg('');
+  }else if(st==='full'){
+    if(t>1.3&&over){leave(over);over=null;}
+    if(t>3.6){go('close');sfx.door();msg('（扉が閉まります）');}
+  }else if(st==='close'){open=Math.max(0,door-dt*1.1);if(t>.9)indicator(Math.min(9,1+Math.floor((t-.9)*5))); /* 上の階へ */if(t>1.8){elev++;if(elev>=3){go('late');clock(60);msg('');
       finish('遅刻','9:00になりました。<br>階段という手もありました。');}else next();}}
   else if(st==='buzz'){
     if(t>2.6)msg(t<3.6?'…………。':'（……降ります）');
@@ -533,7 +543,7 @@ function update(dt){
     else card(`<h1>出勤成功</h1><b>残り ${result}kg</b><br>${rank(result)}<br>得点 <b>${score}</b><br><small>合計 ${load}kg ・ 累計 ${total}点</small><br>タップで${day+1}日目へ`);}
   door=open;
   // 最後の一人が出終わるまで階段室の扉を開けておく
-  const want=(st==='board'&&(riders.length<plan.length||riders.some(r=>!r.gone&&!r.arrived&&r.obj.position.z<.9&&Math.abs(r.obj.position.x-STAIR_X)<.7)))?1:0;
+  const want=((st==='board'&&riders.length<plan.length)||((st==='board'||st==='full'||st==='close')&&riders.some(r=>!r.gone&&!r.arrived&&r.obj.position.z<.9&&Math.abs(r.obj.position.x-STAIR_X)<.7)))?1:0;
   if(want&&stairOpen===0)sfx.knob();
   const before=stairOpen;stairOpen=THREE.MathUtils.clamp(stairOpen+(want?1:-1)*dt*2.2,0,1);
   if(before>0&&stairOpen===0)sfx.latch();
@@ -552,7 +562,7 @@ function update(dt){
   $('strip').style.display=['wait','open','board','choice'].includes(st)?'flex':'none';refreshStrip();
   const bz=st==='buzz'||st==='over'||(st==='boss'&&t>1.2);const police=(st==='report'&&t>2.6)||(st==='over'&&!!reported);$('red').classList.toggle('police',police);$('red').style.opacity=police?.6:bz?.85:0;$('day').style.display=st==='wait'&&elev===0&&t<(HINT[day]?3.6:1.8)?'block':'none';
   $('dayTag').style.display=['title','load'].includes(st)?'none':'block';
-  $('buzz').style.display=st==='buzz'&&t<1.5?'block':'none';
+  $('buzz').style.display=(st==='buzz'&&t<1.5)||(st==='full'&&t<1.2)?'block':'none';
   $('bar').style.display=st==='choice'?'block':'none';$('bar').firstChild.style.width=Math.max(0,1-t/choiceTime())*100+'%';
   $('help').textContent=K(['wait','open','board','choice'].includes(st)?(matchMedia('(pointer:coarse)').matches?'指をすべらせた方向に歩く ／ 下のボタンで脱ぐ':'W/S・長押しで前後 ／ A/Dで左右 ／ 1〜5で脱ぐ'):'');
 }
