@@ -518,7 +518,9 @@ function update(dt){
   else if(st==='board'){
     if(riders.length<plan.length&&t>.7+riders.length*1.2+lag(riders.length))spawn(); // 扉が開いてから一人ずつ
     if(riders.length===plan.length&&riders.every(r=>r.quit||r.turn>=1)){go('choice');msg('（……いけるか？）');sfx.ding();}
-    else if(t>.7+plan.length*1.2+lag(plan.length-1)+slack()+(plan.some(p=>p.type==='porter'||p.type==='mascot')?1.2:0)){
+    // 通せんぼで足止めしている時間は、扉が閉まるまでの時間に数えない
+    else if(t>.7+plan.length*1.2+lag(plan.length-1)+slack()+(plan.some(p=>p.type==='porter'||p.type==='mascot')?1.2:0)
+      +riders.reduce((a,r)=>a+r.block,0)){
       if(riders.some(r=>r.type==='boss'&&!r.arrived&&r.block>0))lateBoss();else{go('close');sfx.door();msg('（扉が閉まります）');}}
   }else if(st==='choice'){
     if(pos.z<-.3)judge();
