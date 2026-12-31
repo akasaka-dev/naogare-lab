@@ -65,7 +65,7 @@ import {Reflector} from './vendor/objects/Reflector.js';
 const $=id=>document.getElementById(id);
 // かなモード：漢字は読みに、カタカナはひらがなにする（長い言葉から順に置き換える）
 let kana=false;try{kana=localStorage.getItem('elevator.kana')==='1';}catch(e){}
-const YOMI=Object.entries({'指':'ゆび','方向':'ほうこう','歩':'ある','申し訳':'もうしわけ','上司':'じょうし','止められません':'とめられません','君':'きみ','名前':'なまえ','何':'なん','可能':'かのう','回':'かい','失礼':'しつれい','30日目':'30にちめ','30日間':'30にちかん','全30日':'ぜん30にち','脱ぐ日':'ぬぐひ','超える':'こえる','乗れました':'のれました','通勤':'つうきん','全部':'ぜんぶ','楽な台':'らくなだい','来ません':'きません','暗算':'あんざん','速さ':'はやさ','問われ':'とわれ','月末':'げつまつ','最終日':'さいしゅうび','皆勤賞':'かいきんしょう','通い切り':'かよいきり','足りない':'たりない','時は':'ときは','人）':'にん）','1人だけ':'ひとりだけ','もう一度':'もういちど','1人まで':'ひとりまで','の人':'のひと','2人':'ふたり','追い返':'おいかえ','総重量':'そうじゅうりょう','重量':'じゅうりょう','体重':'たいじゅう','自分':'じぶん','以内':'いない','全員':'ぜんいん','乗客':'じょうきゃく',
+const YOMI=Object.entries({'配達員':'はいたついん','台車':'だいしゃ','重い':'おもい','中身':'なかみ','重さ':'おもさ','足音':'あしおと','着ぐるみ':'きぐるみ','崩':'くず','無言':'むごん','指':'ゆび','方向':'ほうこう','歩':'ある','申し訳':'もうしわけ','上司':'じょうし','止められません':'とめられません','君':'きみ','名前':'なまえ','何':'なん','可能':'かのう','回':'かい','失礼':'しつれい','30日目':'30にちめ','30日間':'30にちかん','全30日':'ぜん30にち','脱ぐ日':'ぬぐひ','超える':'こえる','乗れました':'のれました','通勤':'つうきん','全部':'ぜんぶ','楽な台':'らくなだい','来ません':'きません','暗算':'あんざん','速さ':'はやさ','問われ':'とわれ','月末':'げつまつ','最終日':'さいしゅうび','皆勤賞':'かいきんしょう','通い切り':'かよいきり','足りない':'たりない','時は':'ときは','人）':'にん）','1人だけ':'ひとりだけ','もう一度':'もういちど','1人まで':'ひとりまで','の人':'のひと','2人':'ふたり','追い返':'おいかえ','総重量':'そうじゅうりょう','重量':'じゅうりょう','体重':'たいじゅう','自分':'じぶん','以内':'いない','全員':'ぜんいん','乗客':'じょうきゃく',
   '乗車':'じょうしゃ','一人':'ひとり','滑り込み':'すべりこみ','神業':'かみわざ','名人':'めいじん','度胸':'どきょう','余裕':'よゆう','階段':'かいだん','積載':'せきさい',
   '遅刻':'ちこく','合計':'ごうけい','超過':'ちょうか','得点':'とくてん','視線':'しせん','生涯':'しょうがい','長押し':'ながおし','前進':'ぜんしん','前後':'ぜんご',
   '左右':'さゆう','出勤成功':'しゅっきんせいこう','無遅刻':'むちこく','記録':'きろく','最高':'さいこう','投稿':'とうこう','累計':'るいけい','日目':'にちめ','点':'てん','鞄':'かばん','上着':'うわぎ','靴':'くつ','脱':'ぬ','捨':'す','軽':'かる','会社員':'かいしゃいん','力士':'りきし','米俵':'こめだわら','熊':'くま','子ども':'こども','金庫':'きんこ','階段':'かいだん','選':'えら','扉':'とびら','閉':'し','下側':'したがわ','画面':'がめん','後退':'こうたい','通':'とお','荷物':'にもつ','過剰':'かじょう','敏感':'びんかん','通報':'つうほう','警察':'けいさつ','必要':'ひつよう','着直':'きなお','次の日':'つぎのひ','日間':'にちかん','無':'む','見回':'みまわ','見送':'みおく','無理':'むり','乗':'の','終':'お','番':'ばん','残':'のこ','忘':'わす','待':'ま','次':'つぎ','来':'き',
@@ -82,14 +82,17 @@ const STAGES=[
  ['FFF',0,0,9],['SFF',5,5,9],['SFS',1,3,9],['SSF',1,5,9],['FSS',1,6,9],['SSF',3,8,8.5],['SSS',1,6,8.5],['SSS',4,9,8.5],['SSS',6,10,8],['SSS',8,12,8],
  ['BFF',1,6,8],['FBS',1,6,8],['BSF',1,8,7.5],['SBB',1,8,7.5],['BSB',4,10,7.5],['CFF',1,3,7.5],['CSF',1,5,7],['BCS',2,8,7],['CBS',2,8,7],['CCS',3,9,7],
  ['SBC',3,10,6.5],['CSB',4,10,6.5],['BCC',4,11,6],['SCB',5,11,6],['CCB',5,12,6],['CSC',6,12,5.5],['BCS',7,12,5.5],['CCC',5,10,5],['CCC',6,12,5],['CCC',8,12,4.5]];
-const HINT={1:'全員が乗ってから、乗りましょう',2:'超えるなら脱ぐ',7:'楽な台は来ません',10:'全部脱ぐ日',11:'脱いで足りない時は、1人だけ通せんぼ',16:'通せんぼして、さらに脱ぐ',17:'上司は止められません',21:'暗算の速さが問われます',26:'月末',30:'最終日'};
+const HINT={1:'全員が乗ってから、乗りましょう',2:'超えるなら脱ぐ',7:'楽な台は来ません',10:'全部脱ぐ日',11:'脱いで足りない時は、1人だけ通せんぼ',16:'通せんぼして、さらに脱ぐ',17:'上司は止められません',12:'配達員は台車ごと重い',15:'着ぐるみの重さは、足音で',21:'暗算の速さが問われます',26:'月末',30:'最終日'};
 const LAST=STAGES.length,stage=()=>STAGES[Math.min(day,LAST)-1],choiceTime=()=>stage()[3],margin=()=>Math.max(8,62-day*2),slack=()=>day<19?5:day<26?4.5:4;
 // 通せんぼできる回数。解禁日に3回、その後は節目ごとに1回増える
 const GRANT={11:3,15:1,20:1,25:1,30:1};let passes=0;
 const granted=d=>Object.entries(GRANT).reduce((a,[k,v])=>a+(+k<d?v:0),0);
 let saved={day:1,total:0};try{saved=JSON.parse(localStorage.getItem('elevator.stage'))||saved;}catch(e){}
 const save=()=>{saved={day,total,passes};try{localStorage.setItem('elevator.stage',JSON.stringify(saved));}catch(e){}};
-const WEIGHT={salaryman:[62,80],sumo:[140,175],rice:[122,138],bear:[88,105],granny:[72,92],child:[22,32],safe:[150,185],boss:[88,108]};
+const WEIGHT={salaryman:[62,80],sumo:[140,175],rice:[122,138],bear:[88,105],granny:[72,92],child:[22,32],safe:[150,185],boss:[88,108],porter:[130,180],mascot:[55,155]};
+// 配達員と着ぐるみが出る日（その日の1台目）。着ぐるみは軽いか重いかの二通りで、足音で聞き分ける
+const SPECIAL={12:'porter',14:'porter',18:'porter',23:'porter',28:'porter',15:'mascot',20:'mascot',25:'mascot',26:'mascot'},special=()=>elev===0?SPECIAL[day]||null:null;
+const MASCOT_W={light:[55,75],heavy:[125,155]};
 // 上司が出る日（その日の1台目、いちばん後から乗ってくる）。通せんぼすると遅刻させた扱い
 const BOSS=new Set([17,19,22,24,27,29,30]),BOSS_PATIENCE=1.5,hasBoss=()=>BOSS.has(day)&&elev===0&&stage()[0][0]!=='F';
 const SLOTS=[[-.72,-1.85],[.72,-1.85],[0,-1.9],[-.72,-1.2],[.72,-1.2],[0,-1.32],[-.5,-.62],[.5,-.62]];
@@ -295,7 +298,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause()
 function tone(f,d,type='sine',v=.15,when=0,f2){if(!AC)return;const t=AC.currentTime+when,o=AC.createOscillator(),a=AC.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(AC.destination);o.start(t);o.stop(t+d);}
-const sfx={cough(){tone(170,.12,'sawtooth',.14,0,90);tone(150,.2,'sawtooth',.16,.18,70);},siren(){for(let i=0;i<4;i++){tone(960,.45,'sine',.1,i*.9);tone(720,.45,'sine',.1,.45+i*.9);}},rip(){tone(1500,.16,'sawtooth',.07,0,180);tone(600,.1,'square',.04,.03,90);},knob(){tone(900,.05,'square',.05);tone(180,.5,'sawtooth',.025,.05,120);},latch(){tone(130,.12,'square',.09,0,60);},ding(){tone(1319,.9,'sine',.12);tone(1047,1.2,'sine',.12,.35);},door(){tone(90,.6,'sawtooth',.04,0,70);},
+const sfx={stomp(h){h?tone(120,.2,'square',.16,0,50):tone(520,.07,'triangle',.07,0,330);},cough(){tone(170,.12,'sawtooth',.14,0,90);tone(150,.2,'sawtooth',.16,.18,70);},siren(){for(let i=0;i<4;i++){tone(960,.45,'sine',.1,i*.9);tone(720,.45,'sine',.1,.45+i*.9);}},rip(){tone(1500,.16,'sawtooth',.07,0,180);tone(600,.1,'square',.04,.03,90);},knob(){tone(900,.05,'square',.05);tone(180,.5,'sawtooth',.025,.05,120);},latch(){tone(130,.12,'square',.09,0,60);},ding(){tone(1319,.9,'sine',.12);tone(1047,1.2,'sine',.12,.35);},door(){tone(90,.6,'sawtooth',.04,0,70);},
   thud(w){tone(110,.25,'sine',.15+w/400,0,40);},creak(l){tone(420-l*.4,.45,'sawtooth',.035,.08,200);},step(){tone(140,.08,'triangle',.1,0,70);},
   buzzer(){tone(196,1.3,'square',.16);tone(207,1.3,'sawtooth',.14);}};
 
@@ -316,18 +319,24 @@ function applyKana(){ // 表示中の文字をすべて書き直す
 $('kana').addEventListener('click',()=>{kana=!kana;try{localStorage.setItem('elevator.kana',kana?'1':'0');}catch(e){}applyKana();$('kana').blur();});
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function lineup(kind){
-  const k=Object.keys(WEIGHT).filter(x=>x!=='boss'),boss=hasBoss(),heavy=['sumo','safe','rice','bear'],[,lo,hi]=stage();
+  const k=Object.keys(WEIGHT).filter(x=>!['boss','porter','mascot'].includes(x)),boss=hasBoss(),sp=special(),mh=Math.random()<.5,heavy=['sumo','safe','rice','bear'],[,lo,hi]=stage();
   const pick=list=>{const type=list[Math.floor(Math.random()*list.length)];return{type,w:Math.round(rnd(...WEIGHT[type]))};};
   for(let i=0;i<60000;i++){const n=4+Math.floor(Math.random()*4),a=[];
     // 追い返す相手は普通は最後の人。上司の台では、最後は上司なので、前のほうの人にする
     const block=kind==='B'||kind==='C',tgt=boss?Math.floor(Math.random()*(n-2)):n-1;
-    for(let j=0;j<n;j++)a.push(pick(boss&&j===n-1?['boss']:block&&j===tgt?heavy:k));
+    // 配達員と着ぐるみ：通せんぼの台では、追い返すかどうかを迫る最後の位置に置く
+    const at=sp?(block?n-1:Math.floor(Math.random()*n)):-1;
+    for(let j=0;j<n;j++){
+      if(j===at)a.push(sp==='mascot'?{type:sp,w:Math.round(rnd(...MASCOT_W[mh?'heavy':'light']))}:pick([sp]));
+      else a.push(pick(boss&&j===n-1?['boss']:block&&j===tgt?heavy:k));}
+    // 軽い着ぐるみの台は、止めなくても乗れる（止めると回数の無駄になる）
+    const want=sp==='mascot'&&!mh&&block?(kind==='B'?'F':'S'):kind;
     const sum=a.reduce((x,r)=>x+r.w,0),last=a[tgt].w,E=sum+me-CAP;
     if(a.filter(r=>r.type==='sumo'||r.type==='safe').length>2)continue;
     a.tgt=boss&&block?tgt:-1; // 上司の台で追い返す相手。前に間を空ける
-    if(kind==='F'){if(E<=0&&E>=-margin())return a;continue;}
-    if(sum-(kind==='S'?0:last)>CAP)continue;
-    if(kind==='S'){if(E>=lo&&E<=hi)return a;continue;}
+    if(want==='F'){if(E<=0&&E>=-margin())return a;continue;}
+    if(sum-(want==='S'?0:last)>CAP)continue;
+    if(want==='S'){if(E>=lo&&E<=hi)return a;continue;}
     const R=E-last; // 最後の人を追い返した後の超過
     if(E<13)continue; // 脱いで足りる台にはしない
     if(kind==='B'?R<=0&&R>=-margin():R>=lo&&R<=hi)return a;
@@ -368,15 +377,17 @@ function spawn(){ // 階段室の闇の中に現れ、扉を抜けて歩いて�
   const i=riders.length,p=plan[i],obj=protos[p.type].clone(true),part={};
   obj.traverse(o=>{const m=/_(legL|legR|armL|armR)$/.exec(o.name);if(m)part[m[1]]=o;});
   const slot=SLOTS[i];
-  const tag=weightTag(p.w,p.type==='boss'?K('上司'):'');
+  const tag=weightTag(p.type==='mascot'?'？':p.w,p.type==='boss'?K('上司'):'');
+  if(p.type==='porter')msg('（台車、通りまーす）');
+  if(p.type==='mascot')msg(p.w>100?'（ドスン……ドスン……）':'（ぽて、ぽて……）');
   if(p.type==='boss'){sfx.cough();msg('（ゴホン……上司だ）');}tag.position.y=new THREE.Box3().setFromObject(protos[p.type]).max.y+.22;obj.add(tag);
   const path=[[STAIR_X,-.55],[STAIR_X-.08,.75],[slot[0]*.25+.25,.8],[slot[0]*.25,.15],slot];
   obj.position.set(path[0][0],0,path[0][1]);obj.rotation.y=0;scene.add(obj);
   riders.push({obj,part,tag,type:p.type,w:p.w,path,leg:1,block:0,held:false,quit:false,gone:false,turn:0,arrived:false,landed:false,phase:Math.random()*6});
 }
 // 当たり判定の半径（大きい人ほど通れない）
-const RAD={sumo:.46,safe:.44,rice:.44,bear:.4,child:.24,boss:.4},ME=.28,PATIENCE=2.5;
-const NAME={salaryman:'会社員',sumo:'力士',rice:'米俵の人',bear:'熊',granny:'おばあさん',child:'子ども',safe:'金庫の人',boss:'上司'};
+const RAD={sumo:.46,safe:.44,rice:.44,bear:.4,child:.24,boss:.4,porter:.52,mascot:.5},ME=.28,PATIENCE=2.5;
+const NAME={salaryman:'会社員',sumo:'力士',rice:'米俵の人',bear:'熊',granny:'おばあさん',child:'子ども',safe:'金庫の人',boss:'上司',porter:'配達員',mascot:'着ぐるみ'};
 function pushOut(p,cx,cz,R){ // p を (cx,cz) の円の外へ押し出す
   let dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d>=R)return false;
   if(d<1e-3){dx=0;dz=1;d=1;}p.x=cx+dx/d*R;p.z=cz+dz/d*R;return true;
@@ -384,6 +395,7 @@ function pushOut(p,cx,cz,R){ // p を (cx,cz) の円の外へ押し出す
 function giveUp(r){if(st==='report'||st==='over'||st==='boss')return;const p=r.obj.position;r.quit=true;r.held=false;r.leg=1;
   r.path=[[p.x,p.z],[STAIR_X-.08,Math.max(.75,p.z)],[STAIR_X,-.55]];msg(`（${NAME[r.type]}は階段を選んだ）`);
   passes=Math.max(0,passes-1);
+  const cargo=r.obj.getObjectByName('porter_cargo');if(cargo){cargo.rotation.z=.16;sfx.thud(150);msg('（荷物が崩れかけた……無言でこちらを見ている）');}
   if(++turned>=2){reported='2人も追い返しました。<br>「通せんぼは、<br>1人まででしょう？」';called=false;go('report');}}
 function lateBoss(){if(['boss','report','over'].includes(st))return;called=false;go('boss');msg('（……君、いま何時かね）');sfx.cough();clock(60);}
 let shoved=-9;
@@ -395,7 +407,7 @@ function walk(r,dt){
     if(st==='close'||st==='report'||st==='over'||st==='boss')return false;
     if(riders.some(q=>q!==r&&q.held&&!q.quit&&riders.indexOf(q)<riders.indexOf(r)&&Math.hypot(q.obj.position.x-p.x,q.obj.position.z-p.z)<.75)){r.held=true;return false;}
   }
-  let step=dt*1.75,blocked=false;
+  let step=dt*(r.type==='porter'?2.1:1.75),blocked=false;
   while(step>0){
     const[tx,tz]=r.path[r.leg],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
     if(d>1e-4){const a=Math.atan2(dx,dz);let da=a-r.obj.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));r.obj.rotation.y+=da*Math.min(1,dt*9);}
@@ -422,8 +434,11 @@ function rider(r,dt){
   if(r.gone)return;
   if(!r.arrived){
     const moving=walk(r,dt);
-    r.phase+=dt*10;const sw=r.arrived||!moving?0:Math.sin(r.phase)*.5;
-    r.part.legL.rotation.x=sw;r.part.legR.rotation.x=-sw;if(r.type!=='safe'){r.part.armL.rotation.x=-sw*.7;r.part.armR.rotation.x=sw*.7;}
+    const before=Math.sin(r.phase);
+    r.phase+=dt*10;
+    if(r.type==='mascot'&&moving&&before*Math.sin(r.phase)<0){const h=r.w>100;sfx.stomp(h);if(h)shake=Math.max(shake,.035);}
+    const sw=r.arrived||!moving?0:Math.sin(r.phase)*.5;
+    r.part.legL.rotation.x=sw;r.part.legR.rotation.x=-sw;if(r.type!=='safe'&&r.type!=='porter'){r.part.armL.rotation.x=-sw*.7;r.part.armR.rotation.x=sw*.7;}
   }else{
     if(!r.landed){r.landed=true;r.tag.visible=false;load+=r.w;sfx.thud(r.w);shake=r.w/1500;sinkV+=r.w/260; /* ガクン */if(load>400)sfx.creak(load);r.a0=r.obj.rotation.y;}
     r.turn=Math.min(1,r.turn+dt*1.6);
@@ -496,7 +511,7 @@ function update(dt){
   else if(st==='board'){
     if(riders.length<plan.length&&t>.7+riders.length*1.2+lag(riders.length))spawn(); // 扉が開いてから一人ずつ
     if(riders.length===plan.length&&riders.every(r=>r.quit||r.turn>=1)){go('choice');msg('（……いけるか？）');sfx.ding();}
-    else if(t>.7+plan.length*1.2+lag(plan.length-1)+slack()){
+    else if(t>.7+plan.length*1.2+lag(plan.length-1)+slack()+(plan.some(p=>p.type==='porter'||p.type==='mascot')?1.2:0)){
       if(riders.some(r=>r.type==='boss'&&!r.arrived&&r.block>0))lateBoss();else{go('close');sfx.door();msg('（扉が閉まります）');}}
   }else if(st==='choice'){
     if(pos.z<-.3)judge();
