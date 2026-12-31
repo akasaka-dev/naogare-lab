@@ -35,6 +35,7 @@ canvas{display:block}
 #bar i{display:block;height:100%;background:#111}
 #card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);text-align:center;line-height:1.8;outline:1px solid #111;outline-offset:-7px;padding:22px}
 #card h1{margin:0 0 8px;font-size:28px}
+#card img.logo{display:block;width:108%;margin:0 -4% 10px;height:auto}
 #red{position:fixed;inset:0;background:#e0001e;mix-blend-mode:multiply;opacity:0;pointer-events:none}
 #buzz{position:fixed;left:0;right:0;top:24%;text-align:center;font-size:56px;font-weight:bold;color:#c4001a;text-shadow:0 0 6px #fff,0 0 6px #fff;pointer-events:none;display:none}
 </style>
@@ -125,7 +126,7 @@ const font=s=>`${s}px "Yu Mincho","Hiragino Mincho ProN",serif`;
 const indicator=board(.66,.22,384,0,2.61,.087,(g,w,h,f=1)=>{g.font='bold 82px "Courier New",monospace';g.shadowColor='#fff';g.shadowBlur=14;g.fillText('▲ '+f,w/2,h/2+4);g.shadowBlur=0;},{bg:'#0b0b0b',fg:'#f2f2f2'});
 const stairSign=board(.4,.16,256,1.95,2.36,.074,(g,w,h)=>{g.font=font(62);g.fillText(K('階段'),w/2,h/2+4);},{bg:'#bcbcbc'});
 const plate=board(.3,.46,256,-1.2,1.55,.074,(g,w,h)=>{g.lineWidth=4;g.strokeRect(12,12,w-24,h-24);g.font=font(kana?44:52);g.fillText(K('積載'),w/2,h*.2);g.font=font(108);g.fillText('600',w/2,h*.52);g.font=font(52);g.fillText('kg',w/2,h*.81);},{bg:'#bcbcbc'});
-const clock=board(.57,.57,512,-1.95,2.15,.072,(g,w,h,min=57)=>{g.save();g.scale(2,2);
+const clock=board(.47,.47,512,-1.2,2.14,.072,(g,w,h,min=57)=>{g.save();g.scale(2,2);
   for(let i=0;i<60;i++){const a=i/30*Math.PI,r=i%5?104:92;g.lineWidth=i%5?2:7;g.beginPath();g.moveTo(128+Math.sin(a)*r,128-Math.cos(a)*r);g.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114);g.stroke();}
   for(const[a,l,lw]of[[(8+min/60)/6*Math.PI,58,10],[min/30*Math.PI,90,5]]){g.lineWidth=lw;g.beginPath();g.moveTo(128-Math.sin(a)*16,128+Math.cos(a)*16);g.lineTo(128+Math.sin(a)*l,128-Math.cos(a)*l);g.stroke();}
   g.beginPath();g.arc(128,128,7,0,7);g.fill();g.restore();},{bg:'#eee',round:true});
@@ -324,7 +325,7 @@ const lag=i=>(i>=plan.length-1?1.2:0)+(plan.tgt>=0&&i>=plan.tgt?1.2:0);
 let stairOpen=0;
 function clearRiders(){for(const r of riders)scene.remove(r.obj);riders=[];load=0;}
 function title(){reported='';go('title');clearRiders();elev=0;door=0;sink=0;stairOpen=0;leaf.rotation.y=0;pos.set(0,1.6,3.2);yaw=0;pitch=-.2;hero.rotation.y=Math.PI;spinFrom=null;off.clear();clearLitter();wear();clock(57);indicator(1);msg('');
-  card(`<h1>あと一人乗れます</h1>全員が乗り終わったら<br>あなたの番。<br>総重量＋自分の体重が<br>600kg以内なら乗れる。<br>どうしても乗りたいなら<br>荷物を捨てて軽くなりますか・・<br><b>でも乗客は<br>過剰な脱ぎすぎに敏感です。</b><br>全${LAST}日。<br>ブザー・遅刻・通報で<br>ゲームオーバー。<br>${saved.day>1?`<div class="btns"><button type="button" data-day="${saved.day}" data-total="${saved.total}" data-pass="${saved.passes??granted(saved.day)}">つづきから（${saved.day}日目）</button><button type="button" data-day="1" data-total="0" data-pass="0">1日目から</button></div>`:'<b>タップしてスタート</b>'}`);}
+  card(`<img class="logo" src="./assets/title.webp" width="900" height="240" alt="あと一人乗れます">全員が乗り終わったら<br>あなたの番。<br>総重量＋自分の体重が<br>600kg以内なら乗れる。<br>どうしても乗りたいなら<br>荷物を捨てて軽くなりますか・・<br><b>でも乗客は<br>過剰な脱ぎすぎに敏感です。</b><br>全${LAST}日。<br>ブザー・遅刻・通報で<br>ゲームオーバー。<br>${saved.day>1?`<div class="btns"><button type="button" data-day="${saved.day}" data-total="${saved.total}" data-pass="${saved.passes??granted(saved.day)}">つづきから（${saved.day}日目）</button><button type="button" data-day="1" data-total="0" data-pass="0">1日目から</button></div>`:'<b>タップしてスタート</b>'}`);}
 function start(n=1,sum=0,left){day=n;total=sum;passes=left??(saved.day===n&&saved.passes!==undefined?saved.passes:granted(n));startDay();}
 function startDay(){card('');if(['title','over','late','buzz','report','boss'].includes(st))bgm.currentTime=0;base=50+Math.floor(Math.random()*23);elev=0;door=0;sink=0;sinkV=0;stairOpen=0;leaf.rotation.y=0;pos.set(0,1.6,3.2);yaw=0;pitch=-.2;hero.rotation.y=Math.PI;spinFrom=null;off.clear();clearLitter();wear();indicator(1);
   save();passes+=GRANT[day]||0;
