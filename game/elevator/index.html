@@ -21,7 +21,9 @@ canvas{display:block}
 #msg{left:50%;bottom:92px;transform:translateX(-50%);white-space:nowrap;font-size:18px}
 #total{display:none}
 #total.over{background:#c4001a;animation:alarm .5s steps(1) infinite}@keyframes alarm{50%{background:#111}}
-#kana{position:fixed;right:10px;top:10px;font-family:inherit;font-size:16px;color:#111;background:#fff;border:2px solid #111;padding:6px 14px;cursor:pointer;z-index:2}
+#opts{position:fixed;right:10px;top:10px;display:flex;gap:6px;z-index:2}
+#bgmBtn.off{color:#888;border-color:#888}
+#opts button{font-family:inherit;font-size:16px;color:#111;background:#fff;border:2px solid #111;padding:6px 12px;cursor:pointer}
 #dayTag{left:10px;top:10px;display:none}
 #day small{display:block;font-size:clamp(32px,9vw,56px);line-height:1.35;color:#d0001c;margin:10px auto 0;padding:0 12px;max-width:12em;word-break:auto-phrase;text-wrap:balance;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff,0 0 10px #fff,0 0 18px #fff}
 #day{position:fixed;left:0;right:0;top:34%;z-index:3;text-align:center;font-size:64px;font-weight:bold;pointer-events:none;display:none;text-shadow:0 0 8px #fff,0 0 8px #fff,0 0 16px #fff}
@@ -31,10 +33,11 @@ canvas{display:block}
 #strip button{flex:1;max-width:88px;font-family:inherit;font-size:14px;line-height:1.35;color:#111;background:#fff;border:2px solid #111;padding:5px 0;cursor:pointer;touch-action:manipulation}
 #strip button:disabled{color:#999;border-color:#aaa;cursor:default}#strip button.gone{background:#111;color:#777;border-color:#111}
 #help{position:fixed;left:0;right:0;bottom:66px;text-align:center;font-size:13px;pointer-events:none;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
-#bar{position:fixed;left:50%;top:12px;width:140px;height:8px;margin-left:-70px;border:1.5px solid #111;background:#fff;display:none}
+#bar{position:fixed;left:50%;top:50px;width:140px;height:8px;margin-left:-70px;border:1.5px solid #111;background:#fff;display:none}
 #bar i{display:block;height:100%;background:#111}
 #card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);text-align:center;line-height:1.8;outline:1px solid #111;outline-offset:-7px;padding:22px}
 #card h1{margin:0 0 8px;font-size:28px}
+#card h1 .one{white-space:nowrap;display:inline-block}
 #card img.logo{display:block;width:108%;margin:0 -4% 10px;height:auto}
 #stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border:3px solid #111;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 2px #fff;display:none;pointer-events:none;z-index:2}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#111;border:2px solid #fff}
@@ -45,7 +48,7 @@ canvas{display:block}
 </head><body>
 <div id="red"></div><div id="stick"><i></i></div><div id="buzz">ブーーー</div>
 <div id="scale"><div class="box" id="total"></div><div class="box" id="me"></div></div>
-<button id="kana" type="button">かな</button>
+<div id="opts"><button id="bgmBtn" type="button">BGM ON</button><button id="kana" type="button">かな</button></div>
 <div class="box" id="dayTag"></div>
 <div id="day"></div>
 <div class="box" id="pass"></div>
@@ -281,7 +284,12 @@ Promise.all([fetchAsset(loader,'env.glb'),fetchAsset(loader,'elevator.glb'),fetc
 let AC;
 // BGM「最後のエレベーター」。最初の操作のあとから流し、失敗した時は黙る
 const bgm=new Audio('./bgm/bgm.mp3');bgm.loop=true;bgm.volume=.35;bgm.preload='auto';
-function music(){const want=!document.hidden&&!['load','title','buzz','report','over','late','boss'].includes(st);
+// BGMのオン／オフ（効果音はそのまま鳴る）。選んだ方を覚えておく
+let bgmOff=false;try{bgmOff=localStorage.getItem('elevator.bgm')==='off';}catch(e){}
+function bgmLabel(){$('bgmBtn').textContent=bgmOff?'BGM OFF':'BGM ON';$('bgmBtn').classList.toggle('off',bgmOff);}
+bgmLabel();
+$('bgmBtn').addEventListener('click',()=>{bgmOff=!bgmOff;try{localStorage.setItem('elevator.bgm',bgmOff?'off':'on');}catch(e){}bgmLabel();music();$('bgmBtn').blur();});
+function music(){const want=!bgmOff&&!document.hidden&&!['load','title','buzz','report','over','late','boss'].includes(st);
   if(want&&bgm.paused)bgm.play().catch(()=>{});else if(!want&&!bgm.paused)bgm.pause();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
 function tone(f,d,type='sine',v=.15,when=0,f2){if(!AC)return;const t=AC.currentTime+when,o=AC.createOscillator(),a=AC.createGain();
@@ -298,7 +306,10 @@ let msgRaw='',cardRaw='';
 const msg=s=>{msgRaw=s;$('msg').textContent=K(s);$('msg').style.display=s?'':'none';};
 function gauge(id,label,num,unit){const el=$(id),h=`<small>${K(label)}</small><b>${num}</b><i>${unit}</i>`;
   if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
-const card=h=>{cardRaw=h||'';$('card').innerHTML=K(cardRaw);$('card').style.pointerEvents=cardRaw.includes('btns')?'auto':'none';$('card').style.display=h?'':'none';};
+const card=h=>{cardRaw=h||'';$('card').innerHTML=K(cardRaw);$('card').style.pointerEvents=cardRaw.includes('btns')?'auto':'none';$('card').style.display=h?'':'none';fitOne();};
+// 1行で見せたい見出しは、枠に収まるまで文字を小さくする
+function fitOne(){const e=$('card').querySelector('h1 .one');if(!e)return;const h=e.parentElement;let px=28;h.style.fontSize=px+'px';while(px>12&&e.offsetWidth>h.clientWidth)h.style.fontSize=--px+'px';}
+addEventListener('resize',()=>fitOne());
 function applyKana(){ // 表示中の文字をすべて書き直す
   msg(msgRaw);card(cardRaw);stairSign();plate();shown=-1;$('total').dataset.h='';$('buzz').textContent=K('ブーーー');
   $('kana').textContent=kana?'かんじ':'かな';$('dayTag').textContent=K(`${day}日目 / ${LAST}`);showWeight();}
@@ -495,7 +506,7 @@ function update(dt){
   else if(st==='buzz'){
     if(t>2.6)msg(t<3.6?'…………。':'（……降ります）');
     if(t>3.6)pos.z+=(2.2-pos.z)*dt*.35; // やけに遅い足取りで降りる
-    if(t>6.5){go('over');msg('');finish('申し訳ございませんでした',`超過 ${-result}kg<br>乗客の視線は<br>生涯忘れられないでしょう。`);}
+    if(t>6.5){go('over');msg('');finish('<span class="one">申し訳ございませんでした</span>',`超過 ${-result}kg<br>乗客の視線は<br>生涯忘れられないでしょう。`);}
   }else if(st==='boss'){
     if(t>3.5){go('over');msg('');finish('上司を<br>遅刻させて<br>しまいました','「君、<br>名前は何だったかな」');}
   }else if(st==='report'){
