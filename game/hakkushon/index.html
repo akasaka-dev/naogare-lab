@@ -1815,7 +1815,9 @@ function drawFace(img,shake,zoom,view=1){
   g.save();
   if(img===FACE.cute){g.translate(200-200*zoom,340-250*zoom);g.scale(zoom,zoom);g.drawImage(img,0,0,400,500);}
   else{
-    place(shake,zoom,view);
+    // 失礼の画面は、金額の帯と「ゲームオーバー」に顔が隠れないよう小さく上に置く
+    if(state=='result'&&level){g.translate(200-200*.52,88);g.scale(.52,.52);}
+    else place(shake,zoom,view);
     g.drawImage(img,0,0,400,500);
     if(ready(ART.figure)) g.drawImage(ART.figure,IX,IY,ART.figure.naturalWidth*PX,ART.figure.naturalHeight*PX);
   }
