@@ -173,7 +173,7 @@ function hud(){
   $('hpBar').style.width=(done?Math.min(100,hpNow/view.max*100):100)+'%';
   $('hpBar').className=done&&hpNow<=8?'low':'';
   $('items').textContent='';
-  for(const [k,t] of [['glasses','鼻眼鏡'],['cash','厚い財布'],['idol','アイドル知識'],['charm','お守り']])
+  for(const [k,t] of ITEM_NAMES)
     if(S.items[k]){const e=document.createElement('span');e.textContent=t;$('items').appendChild(e);}
 }
 
@@ -203,12 +203,13 @@ function makeShot(){
   const text=(s,x,y,size,color,align='center',max)=>{g.font=`bold ${size}px ${serif}`;g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y,max);};
   g.fillStyle='#f4ecd8';g.fillRect(0,0,1080,1200);
   g.fillStyle='#8a2c1c';g.fillRect(0,0,1080,18);g.fillRect(0,1182,1080,18);
-  text('新年会の迷宮',540,100,68,'#8a2c1c');
+  text(BOOK.title,540,100,BOOK.title.length>8?52:68,'#8a2c1c');
   const cur=S.scene==='end'?S.ending:null;
   text(cur?'今回のエンディング':'集めたエンディング',540,165,30,'#2a2119');
   text(cur?`「${ENDINGS[cur][0]}」`:`${Object.keys(ENDINGS).filter(k=>seen().includes(k)).length}／${Object.keys(ENDINGS).length}`,540,250,68,'#c0210f','center',1000);
   const img=document.querySelector('#coverBtn img');
-  if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
+  if(!img){g.fillStyle='#1b2850';g.fillRect(50,310,480,715);text('幹事・田中の',290,640,48,'#f8e7a8');text('異世界宴会録',290,715,48,'#f8e7a8');}
+  else if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
   const a=seen(),keys=Object.keys(ENDINGS);
   text(`エンディングリスト　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
   keys.forEach((k,i)=>{
@@ -217,7 +218,7 @@ function makeShot(){
     text(String(i+1),610,y,24,'#8a2c1c','right');
     text(ENDINGS[k][0],635,y,32,got?'#2a2119':'#8c8578','left',390);
   });
-  text('唐揚げにレモンをかけたなら',540,1140,32,'#2a2119');
+  text(BOOK.sub||'唐揚げにレモンをかけたなら',540,1140,32,'#2a2119');
   cv.toBlob(b=>{shotBlob=b;},'image/png');
 }
 /* 指の端末は共有シート（写真への保存や X への画像付き投稿が選べる）、PC はそのまま保存 */
@@ -244,7 +245,7 @@ function showZukan(open){
   /* 投稿文には今回のエンディングとリストの進みを入れる。手元の確認用アドレスは載せない */
   const where=/^(localhost|127\.)/.test(location.hostname)?'':'\n'+location.origin+location.pathname;
   const count=$('zukanCount').textContent;
-  const text=encodeURIComponent((cur?`『新年会の迷宮』でエンディング「${ENDINGS[cur][0]}」にたどり着きました（エンディングリスト ${count}）`:`『新年会の迷宮』のエンディングを ${count} 集めました`)+` #新年会の迷宮${where}`);
+  const text=encodeURIComponent((cur?`『${BOOK.title}』でエンディング「${ENDINGS[cur][0]}」にたどり着きました（エンディングリスト ${count}）`:`『${BOOK.title}』のエンディングを ${count} 集めました`)+` #新年会の迷宮${where}`);
   $('shareX').href='https://x.com/intent/post?text='+text;
   $('shareThreads').href='https://www.threads.com/intent/post?text='+text;
 }

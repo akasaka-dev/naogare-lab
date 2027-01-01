@@ -73,7 +73,8 @@
   #mail h3{margin:8px 0;font-size:19px;border-bottom:2px solid #8a2c1c;padding-bottom:8px}
   #mail .body{margin:10px 0;text-align:left;font-size:16px;line-height:2.2}
   #mail .unlock{text-align:center;font-weight:bold}
-  #mail button,#tanakaBack{margin-top:8px;font:14px serif;color:#2a2018;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
+  #tanakaRead[hidden]{display:none}
+  #mail button,#tanakaBack,#tanakaRead{margin-top:8px;font:14px serif;color:#2a2018;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
   #tanaka .cover2{margin:auto;width:min(94vw,420px);min-height:min(80vh,560px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#f8e7a8;background:radial-gradient(#2c3f73,#0f1730);border:6px double #e3bd5a;border-radius:8px;padding:20px;animation:turnin .7s ease-out}
   #tanaka h2{margin:0;font-size:32px;line-height:1.6}
   #tanaka p{margin:0;white-space:pre-line;line-height:1.9}
@@ -81,6 +82,10 @@
   @keyframes turnin{from{transform:perspective(1200px) rotateY(-90deg);opacity:0}to{transform:none;opacity:1}}
   #cover #coverListBtn{width:auto;aspect-ratio:auto;flex:none;font:14px serif;color:#f4ecd8;background:#0008;border:1px solid #e3bd5a;border-radius:20px;padding:7px 22px;margin-top:4px;filter:none;transform:none;cursor:pointer}
   #cover #coverListBtn[hidden],#cover.open #coverListBtn{display:none}
+  .cover-t{display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f8e7a8;background:radial-gradient(#2c3f73,#0f1730);border:6px double #e3bd5a;border-radius:8px;font:bold 30px/1.6 serif}
+  .cover-t small{font-size:14px;border:1px solid #e3bd5a;border-radius:20px;padding:2px 14px}
+  #cover #backBtn{position:static;font:13px serif;color:#f4ecd8;margin-top:4px}
+  #cover.open #backBtn{display:none}
   #zukanList{margin:0;padding:0;overflow-y:auto;list-style:none;counter-reset:z;line-height:1.8}
   #zukanList li{counter-increment:z;display:flex;align-items:baseline;gap:10px;padding:5px 4px;border-bottom:1px solid #8a2c1c33}
   #zukanList li::before{content:counter(z);width:1.6em;text-align:right;font:13px system-ui,sans-serif;color:#8a2c1c;flex:none}
@@ -210,6 +215,7 @@
     <p class="badge">隠しストーリー</p>
     <h2>幹事・田中の<br>異世界宴会録</h2>
     <p id="tanakaState"></p>
+    <button id="tanakaRead" type="button" hidden>本を開く</button>
     <button id="tanakaBack" type="button">新年会の迷宮に戻る</button>
   </div>
 </div>
@@ -218,9 +224,14 @@
 <script src="book.js"></script>
 <script src="dice.js"></script>
 <script src="tanaka.js"></script>
+<script src="tanaka-story.js"></script>
 <script>
 'use strict';
-const KEY='nomikai.endings';
+/* ?tanaka で隠しストーリー。?tanaka=preview は全エンディングを見る前の下読み用 */
+const TANAKA=new URLSearchParams(location.search).has('tanaka');
+const KEY=TANAKA?'nomikai.tanaka.endings':'nomikai.endings';
+const BOOK={title:'新年会の迷宮'};
+const ITEM_NAMES=[['glasses','鼻眼鏡'],['cash','厚い財布'],['idol','アイドル知識'],['charm','お守り']];
 const d6=()=>1+Math.floor(Math.random()*6);
 const roll=n=>Array.from({length:n},d6);
 const rolled=[]; /* このあと転がして見せるサイコロ */
@@ -471,7 +482,7 @@ ${S.night?'右隣のあの子が「今年もよろしくお願いします」と
       C('「でも今の会社が大好きです」と笑う',()=>{say('黒田マネージャーは少しだけ目を細め、「そう。いい会社だね」と雑炊をよそってくれた。熱くて、うまい。');return 'after';})]}),
 
   offer:()=>({h:'引き抜き',t:`黒田マネージャーが、名刺の裏に何かを書いて、卓の下からそっと渡してきた。
-携帯の番号と、今より少し大きな数字。
+携帯の番号と、今の給料より少し高い月給の額。
 「うちに来ないか。酔って言ってるんじゃない。今日ずっと、君を見てた」
 心臓が跳ねる。
 そのとき、視界のすみで、大山部長がとっくりを手に立ち上がった。まっすぐこちらへ向かってくる。あと五歩。`,
@@ -554,7 +565,13 @@ function back(){
 function restart(){S=fresh();history=[];marks=3;msg='';tale='';render();}
 
 setupBook();
-setupTanaka();
+if(TANAKA){
+  /* 下読みでなければ、本編を全部読んだ人だけが開ける */
+  const preview=new URLSearchParams(location.search).get('tanaka')==='preview'||/^(localhost|127\.)/.test(location.hostname);
+  const read=(()=>{try{return JSON.parse(localStorage.getItem('nomikai.endings'))||[];}catch(e){return [];}})();
+  if(preview||(delivered()>=MAILS.length&&Object.keys(ENDINGS).every(k=>read.includes(k))))setupStory();
+  else location.replace('./');
+}else setupTanaka();
 restart();
 </script>
 </body>

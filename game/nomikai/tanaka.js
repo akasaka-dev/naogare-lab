@@ -37,6 +37,7 @@ function announceUnlock(){
 
 /* まだ届けていないメールがあれば1通だけ見せる */
 function deliverMail(){
+  if(TANAKA)return;
   const n=delivered();
   if(n>=Math.min(MAILS.length,seen().length)){announceUnlock();return;}
   const [subject,body]=MAILS[n];
@@ -50,6 +51,7 @@ function deliverMail(){
 }
 
 function showTanakaButton(){
+  if(TANAKA)return;
   $('coverListBtn').hidden=!found();
   const b=$('tanakaBtn');b.hidden=delivered()<MAILS.length;
   b.querySelector('small').textContent=readable()?'':`あと${total()-found()}エンディングで読めます`;
@@ -57,10 +59,12 @@ function showTanakaButton(){
 
 function setupTanaka(){
   $('tanakaBtn').onclick=()=>{
-    $('tanakaState').textContent=readable()?'近日公開':`全エンディングを見ると読めます\n（${found()}／${total()}）`;
+    $('tanakaState').textContent=readable()?'二つの月の打ち上げ':`全エンディングを見ると読めます\n（${found()}／${total()}）`;
+    $('tanakaRead').hidden=!readable();
     $('tanaka').hidden=false;$('tanakaBack').focus({preventScroll:true});
   };
   $('coverListBtn').onclick=()=>showZukan(true);
+  $('tanakaRead').onclick=()=>{location.href='?tanaka';};
   $('tanakaBack').onclick=()=>{$('tanaka').hidden=true;};
   showTanakaButton();
 }
