@@ -81,6 +81,9 @@ function draw(dir){
   const old=shown;shown=now;
   const put=list=>{
     book.textContent='';list.forEach(e=>book.appendChild(e));
+    /* めくれる側の端に三角を点滅させる（縦書きの本なので、次は左） */
+    for(const [on,cls,ch] of [[view.page+(m.spread?2:1)<view.count,'next','◀'],[view.page>0,'prev','▶']])
+      if(on){const a=document.createElement('div');a.className='arrow '+cls;a.textContent=ch;book.appendChild(a);}
     /* 選択肢が途中で切れて、続きに気づけないときだけ知らせる */
     const next=view.page+(m.spread?2:1),at=view.choicePages;
     if(at.some(p=>p>=view.page&&p<next)&&at.some(p=>p>=next)){

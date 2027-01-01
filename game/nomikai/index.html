@@ -47,6 +47,9 @@
   #cover.open button{transform:rotateY(105deg);opacity:0}
   #cover p{margin:0;color:#f3ead7;font-size:14px;animation:blink 1.8s ease-in-out infinite}
   #cover.open p{visibility:hidden}
+  .arrow{position:absolute;top:50%;margin-top:-22px;z-index:1;width:12px;display:flex;justify-content:center;transform:scaleX(.72);pointer-events:none;font:15px/44px system-ui,sans-serif;color:#c0210f;animation:blink 1.2s ease-in-out infinite}
+  .arrow.next{left:0}
+  .arrow.prev{right:0}
   .tcy{text-combine-upright:all}
   #stage{position:fixed;inset:0;z-index:10;cursor:pointer;transition:opacity .2s}
   #stage.out{opacity:0}
@@ -222,6 +225,13 @@ const CAST=[
   {key:'鈴木',name:'鈴木さん',desc:'経理の人。落ち着いていて、段取りに強い。',notes:[]}
 ];
 
+/* 今夜の体力（2回）と運（1回）を決める質問。say は出目が小・中・大のときの一言 */
+const DICE_Q=[
+  {h:'昨夜の眠り',t:'昨夜は、よく眠れただろうか。',label:'サイコロで思い出す',title:'眠り（体力）',say:['ほとんど眠れていない。','まあまあ眠れた。','ぐっすり眠れた。']},
+  {h:'今日の昼ごはん',t:'昼は、ちゃんと食べただろうか。',label:'お腹に聞いてみる',title:'昼ごはん（体力）',say:['昼は、おにぎり一個だった。','昼は、定食を食べた。','昼は、大盛りのカツ丼だった。']},
+  {h:'今朝の占い',t:'朝のテレビ占いは、何位だったか。',label:'占いの順位を確かめる',title:'占い（運）',say:['占いは、最下位だった。','占いは、六位。微妙だ。','占いは、まさかの一位！']}
+];
+
 const PREP=[
   ['ukon','ウコンドリンクを飲む',()=>{say('コンビニの棚の前で三分悩み、いちばん高い金色の小瓶を選んだ。店の外で腰に手を当てて一気に飲む。苦い。効いている気がする。');hp(4);}],
   ['nap','十五分だけ仮眠する',()=>{say('会議室の奥で椅子を三つ並べ、コートをかぶって横になった。目覚ましが鳴ったとき、頬に椅子の縫い目がくっきり残っていたが、頭は軽い。');hp(3);}],
@@ -239,21 +249,15 @@ const SCENES={
 そのうえ、ちょっと気になるあの子も来るという噂だ。給湯室で聞いたのだから、間違いない。
 あなたはそっと、引き出しの手鏡をのぞいた。
 まず気合を入れて準備しなければ。`,
-    c:[C('サイコロを振って、今夜の自分を決める',()=>'dice')]}),
+    c:[C('今夜の調子を確かめる',()=>'dice')]}),
   dice:()=>{
-    const r=S.rolls;
-    if(r.length<3){
-      const what=r.length<2?`体力のサイコロを振る（${r.length+1}回目／2回）`:'運のサイコロを振る';
-      return {h:'あなたの今夜の実力',t:`昨夜は何時に寝たか。昼は何を食べたか。今朝の占いは何位だったか。すべてがこの出目に出る。
-
-体力 ＝ 8 ＋ サイコロ2回。酒を飲むと減り、0になると寝落ちする。
-運 ＝ 6 ＋ サイコロ1回。運試しをするたびに1減る。`,
-        c:[C(what,()=>{const v=d6();S.rolls=[...S.rolls,v];if(S.rolls.length===3){S.hp=8+S.rolls[0]+S.rolls[1];S.luck=6+S.rolls[2];}rolled.push({title:S.rolls.length<3?'体力のサイコロ':'運のサイコロ',values:[v]});return 'dice';})]};
+    const n=S.rolls.length;
+    if(n<3){
+      const q=DICE_Q[n];
+      return {h:q.h,t:q.t,c:[C(q.label,()=>{const v=d6();S.rolls=[...S.rolls,v];if(S.rolls.length===3){S.hp=8+S.rolls[0]+S.rolls[1];S.luck=6+S.rolls[2];}rolled.push({title:q.title,values:[v]});say(q.say[v<3?0:v<5?1:2]);return 'dice';})]};
     }
-    return {h:'あなたの今夜の実力',t:`今夜の数字が決まった。
-
-手鏡の中の顔は、${S.hp>=16?'血色がいい。今夜は戦える。':'目の下にうっすら隈がある。無理は禁物だ。'}
-この体で、今夜を生き延びる。`,c:[C('準備にとりかかる',()=>'prep')]};
+    return {h:'今夜の調子',t:`体力は、酒を飲むと減る。0で寝落ち。
+運は、使うたびに少し減る。`,c:[C('準備にとりかかる',()=>'prep')]};
   },
   prep:()=>({h:'開始まで、あと一時間',t:S.prep?`腕時計を見る。まだ少し時間がある。
 準備できるのは、あと一つだけだ。`:`定時のチャイムが鳴った。開始は七時。店までは歩いて十分。
