@@ -30,15 +30,21 @@
   @keyframes changed{0%,60%{color:#ff4d3a;text-shadow:0 0 8px #ff4d3a99}100%{color:#fff}}
   .more{position:absolute;left:14px;bottom:24px;z-index:1;pointer-events:none;font:bold 13px system-ui,sans-serif;color:#c0210f;animation:blink 1.2s ease-in-out infinite}
   @keyframes blink{50%{opacity:.15}}
-  #cast{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0805a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-  #cast[hidden]{display:none}
-  #cast .card{width:min(420px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#f4ecd8;border-radius:10px;padding:14px 20px;box-shadow:0 12px 40px #000a}
-  #cast h3{margin:0 0 6px;font-size:18px;text-align:center;border-bottom:2px solid #8a2c1c;padding-bottom:6px}
+  #cast,#zukan{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0805a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #cast[hidden],#zukan[hidden]{display:none}
+  #cast .card,#zukan .card{width:min(420px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#f4ecd8;border-radius:10px;padding:14px 20px;box-shadow:0 12px 40px #000a}
+  #cast h3,#zukan h3{margin:0 0 6px;font-size:18px;text-align:center;border-bottom:2px solid #8a2c1c;padding-bottom:6px}
+  #zukanList{margin:0;padding:0;overflow-y:auto;list-style:none;counter-reset:z;line-height:1.8}
+  #zukanList li{counter-increment:z;display:flex;align-items:baseline;gap:10px;padding:5px 4px;border-bottom:1px solid #8a2c1c33}
+  #zukanList li::before{content:counter(z);width:1.6em;text-align:right;font:13px system-ui,sans-serif;color:#8a2c1c;flex:none}
+  #zukanList li.now{background:#c0210f14;font-weight:bold}
+  #zukanList li.unknown{opacity:.45}
+  #zukanList small{margin-left:auto;font:bold 12px system-ui,sans-serif;color:#c0210f}
   #castList{margin:0;overflow-y:auto;line-height:2}
   #castList dt{font-weight:bold;color:#8a2c1c;margin-top:10px}
   #castList dd{margin:0;font-size:15px}
   #castList dd span{display:block}
-  #castClose{align-self:center;margin-top:12px;font:14px serif;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
+  #castClose,#zukanClose{align-self:center;margin-top:12px;font:14px serif;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
   #cover{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;perspective:1800px;background:radial-gradient(#4a3524,#1f150d);transition:background .6s}
   #cover[hidden]{display:none}
   #cover.open{background:transparent;pointer-events:none}
@@ -134,6 +140,13 @@
     <h3>登場人物</h3>
     <dl id="castList"></dl>
     <button id="castClose">閉じる</button>
+  </div>
+</div>
+<div id="zukan" hidden>
+  <div class="card" role="dialog" aria-label="結末図鑑">
+    <h3>結末図鑑　<span id="zukanCount"></span></h3>
+    <ol id="zukanList"></ol>
+    <button id="zukanClose">閉じる</button>
   </div>
 </div>
 <script src="ruby.js"></script>

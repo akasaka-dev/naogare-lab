@@ -26,10 +26,10 @@ function buildHTML(){
   if(msg)h+=`<p class="msg">${R(msg.replace(/　+$/,''))}</p>`;
   if(tale){p(tale);h+='<p class="sep">＊</p>';}
   if(S.scene==='end'){
-    const [name,text]=ENDINGS[S.ending],a=seen(),keys=Object.keys(ENDINGS);
+    const [name,text]=ENDINGS[S.ending];
     h2(`結末「${name}」`);p(text);
-    h+=`<h2 class="keep small">${R(`結末図鑑　${a.length}／${keys.length}`)}</h2>`;
-    keys.forEach(k=>{h+=`<p class="list">${R(a.includes(k)?ENDINGS[k][0]:'？？？')}</p>`;});
+    /* 図鑑は本の中身ではないので、本文に混ぜず別の画面で開く */
+    choice(`結末図鑑を見る（${seen().length}／${Object.keys(ENDINGS).length}）`,'data-act="zukan"');
   }else{
     const s=SCENES[S.scene]();
     h2(s.h,S.scene==='title'?'title':'');if(s.sub)h2(s.sub,'sub');p(s.t);
@@ -194,6 +194,17 @@ function showCast(open){
     `<dt>${R(c.name)}</dt><dd>${R(c.desc)}${c.notes.filter((n,i)=>S.met[c.key+i]).map(n=>`<span>${R(n[0])}</span>`).join('')}</dd>`).join('');
 }
 
+function showZukan(open){
+  const box=$('zukan');box.hidden=!open;
+  if(!open)return;
+  const a=seen(),keys=Object.keys(ENDINGS);
+  $('zukanCount').textContent=`${keys.filter(k=>a.includes(k)).length}／${keys.length}`;
+  $('zukanList').innerHTML=keys.map(k=>a.includes(k)
+    ?`<li${k===S.ending?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===S.ending?'<small>今回</small>':''}</li>`
+    :'<li class="unknown">？？？</li>').join('');
+  $('zukanList').scrollTop=0;
+}
+
 function render(){
   meet();
   /* サイコロを振っている間以外は、読み進むたびにめくる */
@@ -226,7 +237,8 @@ function setupBook(){
     if(view.busy)return;
     const c=e.target.closest('.choice');
     if(c){
-      if(c.dataset.act==='back'){view.backward=true;back();}
+      if(c.dataset.act==='zukan')showZukan(true);
+      else if(c.dataset.act==='back'){view.backward=true;back();}
       else if(c.dataset.act==='restart'){view.backward=true;restart();showCover();}
       else choose(view.choices[+c.dataset.i]);
       return;
@@ -242,6 +254,7 @@ function setupBook(){
   $('next').onclick=()=>turnPage(1);
   $('prev').onclick=()=>turnPage(-1);
   $('castBtn').onclick=()=>showCast(true);
+  $('zukan').addEventListener('click',e=>{if(e.target.id==='zukan'||e.target.id==='zukanClose')showZukan(false);});
   $('cast').addEventListener('click',e=>{if(e.target.id==='cast'||e.target.id==='castClose')showCast(false);});
   $('rubyBtn').onclick=()=>{
     if(view.busy)return;
@@ -249,6 +262,6 @@ function setupBook(){
     $('rubyBtn').textContent='ふりがな：'+(off?'なし':'あり');
     view.page=0;layout();draw(0);
   };
-  addEventListener('keydown',e=>{if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
+  addEventListener('keydown',e=>{if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
   addEventListener('resize',()=>{view.page=0;layout();draw(0);});
 }
