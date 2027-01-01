@@ -62,8 +62,28 @@ function throwOne(roll){
   });
 }
 
+/* 判定の前に、成功の条件を全画面で見せる。読者がボタンを押すまで振らない */
+function showGate(roll){
+  return new Promise(resolve=>{
+    const gate=document.createElement('div');gate.id='gate';
+    const n=roll.values.length;
+    gate.innerHTML=`<div class="paper" role="dialog" aria-label="${roll.title}">
+      <h3>${R(roll.title)}</h3>
+      <p>${R(`サイコロ${n}個の合計が`)}</p>
+      <p class="need"><b>${roll.need}</b>${R('以下なら成功')}</p>
+      <p>${R(`今の${roll.stat}は${roll.need}。`)}${roll.stat==='運'?'<br>'+R('運は、この一振りで1減る。'):''}</p>
+      <button>${R('願いを込めて振る')}</button>
+    </div>`;
+    document.body.appendChild(gate);
+    const btn=gate.querySelector('button');
+    /* 直前の選択肢の二度押しで、読む前に振ってしまわないように少し待つ */
+    setTimeout(()=>{gate.classList.add('ready');btn.focus({preventScroll:true});},600);
+    btn.onclick=()=>{if(!gate.classList.contains('ready'))return;btn.onclick=null;gate.classList.add('out');setTimeout(()=>{gate.remove();resolve();},250);};
+  });
+}
+
 async function throwDice(rolls){
   view.busy=true;
-  for(const r of rolls)await throwOne(r);
+  for(const r of rolls){if(r.need!==undefined)await showGate(r);await throwOne(r);}
   view.busy=false;
 }
