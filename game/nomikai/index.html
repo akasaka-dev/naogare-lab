@@ -545,7 +545,11 @@ function choose(choice){
 }
 function back(){
   const p=history.pop();if(!p||!marks)return;
-  marks--;S=JSON.parse(p.state);msg=p.msg;tale=p.tale;render();
+  /* 物語は戻っても、体力と運は戻らない。体力が尽きていた場合だけ1残す（0だと戻った直後にまた寝落ちする） */
+  const now=S;
+  marks--;S=JSON.parse(p.state);msg=p.msg;tale=p.tale;
+  if(S.luck){S.hp=Math.max(1,now.hp);S.luck=now.luck;}
+  render();
 }
 function restart(){S=fresh();history=[];marks=3;msg='';tale='';render();}
 
