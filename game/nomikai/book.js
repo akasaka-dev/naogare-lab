@@ -84,7 +84,7 @@ function draw(dir){
     /* 選択肢が途中で切れて、続きに気づけないときだけ知らせる */
     const next=view.page+(m.spread?2:1),at=view.choicePages;
     if(at.some(p=>p>=view.page&&p<next)&&at.some(p=>p>=next)){
-      const h=document.createElement('div');h.className='more';h.textContent='◀ 次ページに選択肢があります';book.appendChild(h);
+      const h=document.createElement('div');h.className='more';h.textContent='◀ 次ページにも選択肢があります';book.appendChild(h);
     }
   };
   const step=m.spread?2:1;
