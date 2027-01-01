@@ -214,7 +214,7 @@ function makeShot(){
     const y=408+i*55,now=k===S.ending,got=a.includes(k);
     if(now){g.fillStyle='#c0210f1f';g.fillRect(560,y-39,480,52);}
     text(String(i+1),610,y,24,'#8a2c1c','right');
-    text(got?ENDINGS[k][0]:'？？？',635,y,32,got?'#2a2119':'#2a211966','left',390);
+    text(ENDINGS[k][0],635,y,32,got?'#2a2119':'#8c8578','left',390);
   });
   text('唐揚げにレモンをかけたなら',540,1140,32,'#2a2119');
   cv.toBlob(b=>{shotBlob=b;},'image/png');
@@ -236,7 +236,7 @@ function showZukan(open){
   $('zukanCount').textContent=`${keys.filter(k=>a.includes(k)).length}／${keys.length}`;
   $('zukanList').innerHTML=keys.map(k=>a.includes(k)
     ?`<li${k===S.ending?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===S.ending?'<small>今回</small>':''}</li>`
-    :'<li class="unknown">？？？</li>').join('');
+    :`<li class="unknown"><span>${R(ENDINGS[k][0])}</span></li>`).join('');
   $('zukanList').scrollTop=0;
   $('shotBtn').textContent=canShareShot()?'画像を保存・共有':'画像を保存';
   makeShot();
