@@ -194,6 +194,41 @@ function showCast(open){
     `<dt>${R(c.name)}</dt><dd>${R(c.desc)}${c.notes.filter((n,i)=>S.met[c.key+i]).map(n=>`<span>${R(n[0])}</span>`).join('')}</dd>`).join('');
 }
 
+/* 共有用の画像。画面の撮影はできないので、今回の結末と図鑑を1枚に描き直す */
+let shotBlob=null;
+function makeShot(){
+  shotBlob=null;
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1200;
+  const g=cv.getContext('2d'),serif='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  const text=(s,x,y,size,color,align='center',max)=>{g.font=`bold ${size}px ${serif}`;g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y,max);};
+  g.fillStyle='#f4ecd8';g.fillRect(0,0,1080,1200);
+  g.fillStyle='#8a2c1c';g.fillRect(0,0,1080,18);g.fillRect(0,1182,1080,18);
+  text('新年会の迷宮',540,100,68,'#8a2c1c');
+  text('今回の結末',540,165,30,'#2a2119');
+  text(`「${ENDINGS[S.ending][0]}」`,540,250,68,'#c0210f','center',1000);
+  const img=document.querySelector('#coverBtn img');
+  if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
+  const a=seen(),keys=Object.keys(ENDINGS);
+  text(`結末図鑑　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
+  keys.forEach((k,i)=>{
+    const y=408+i*55,now=k===S.ending,got=a.includes(k);
+    if(now){g.fillStyle='#c0210f1f';g.fillRect(560,y-39,480,52);}
+    text(String(i+1),610,y,24,'#8a2c1c','right');
+    text(got?ENDINGS[k][0]:'？？？',635,y,32,got?'#2a2119':'#2a211966','left',390);
+  });
+  text('唐揚げにレモンをかけたなら',540,1140,32,'#2a2119');
+  cv.toBlob(b=>{shotBlob=b;},'image/png');
+}
+/* 指の端末は共有シート（写真への保存や X への画像付き投稿が選べる）、PC はそのまま保存 */
+const canShareShot=()=>!matchMedia('(pointer:fine)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]});
+function saveShot(){
+  if(!shotBlob)return;
+  const file=new File([shotBlob],'nomikai.png',{type:'image/png'});
+  const download=()=>{const a=document.createElement('a'),u=URL.createObjectURL(shotBlob);a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);};
+  if(canShareShot())navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')download();});
+  else download();
+}
+
 function showZukan(open){
   const box=$('zukan');box.hidden=!open;
   if(!open)return;
@@ -203,6 +238,13 @@ function showZukan(open){
     ?`<li${k===S.ending?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===S.ending?'<small>今回</small>':''}</li>`
     :'<li class="unknown">？？？</li>').join('');
   $('zukanList').scrollTop=0;
+  $('shotBtn').textContent=canShareShot()?'画像を保存・共有':'画像を保存';
+  makeShot();
+  /* 投稿文には今回の結末と図鑑の進みを入れる。手元の確認用アドレスは載せない */
+  const where=/^(localhost|127\.)/.test(location.hostname)?'':'\n'+location.origin+location.pathname;
+  const text=encodeURIComponent(`『新年会の迷宮』で結末「${ENDINGS[S.ending][0]}」にたどり着きました（結末図鑑 ${$('zukanCount').textContent}） #新年会の迷宮${where}`);
+  $('shareX').href='https://x.com/intent/post?text='+text;
+  $('shareThreads').href='https://www.threads.com/intent/post?text='+text;
 }
 
 function render(){
@@ -254,6 +296,7 @@ function setupBook(){
   $('next').onclick=()=>turnPage(1);
   $('prev').onclick=()=>turnPage(-1);
   $('castBtn').onclick=()=>showCast(true);
+  $('shotBtn').onclick=saveShot;
   $('zukan').addEventListener('click',e=>{if(e.target.id==='zukan'||e.target.id==='zukanClose')showZukan(false);});
   $('cast').addEventListener('click',e=>{if(e.target.id==='cast'||e.target.id==='castClose')showCast(false);});
   $('rubyBtn').onclick=()=>{

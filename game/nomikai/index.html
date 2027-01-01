@@ -61,6 +61,8 @@
   #castList dt{font-weight:bold;color:#8a2c1c;margin-top:10px}
   #castList dd{margin:0;font-size:15px}
   #castList dd span{display:block}
+  #zukan .share{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+  #zukan .share a,#shotBtn{border:0;cursor:pointer;font:bold 14px system-ui,sans-serif;color:#fff8e8;background:#2a2119;border-radius:18px;padding:8px 18px;text-decoration:none}
   #castClose,#zukanClose{align-self:center;margin-top:12px;font:14px serif;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
   #cover{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;perspective:1800px;background:radial-gradient(#4a3524,#1f150d);transition:background .6s}
   #cover[hidden]{display:none}
@@ -124,6 +126,10 @@
     .view{top:14px}
     .folio{display:none}
     .flow h2.sub{font-size:1em;padding-top:.4em}
+    #zukan .card{max-height:96vh;padding:8px 20px}
+    #zukanList li{padding:1px 4px}
+    #zukan .share,#zukanClose{margin-top:6px}
+    #zukan .share a,#shotBtn,#zukanClose{padding-top:4px;padding-bottom:4px}
     .more{bottom:16px;font-size:11px}
     #hud{left:8px;bottom:8px;width:104px;padding:6px 10px}
     #bar{left:auto;right:8px;bottom:8px;width:100px;flex-direction:column;flex-wrap:nowrap;gap:8px}
@@ -163,6 +169,7 @@
   <div class="card" role="dialog" aria-label="結末図鑑">
     <h3>結末図鑑　<span id="zukanCount"></span></h3>
     <ol id="zukanList"></ol>
+    <div class="share"><a id="shareX" target="_blank" rel="noopener">Xに投稿</a><a id="shareThreads" target="_blank" rel="noopener">Threadsに投稿</a><button id="shotBtn" type="button">画像を保存</button></div>
     <button id="zukanClose">閉じる</button>
   </div>
 </div>
