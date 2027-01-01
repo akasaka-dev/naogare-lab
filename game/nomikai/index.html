@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>新年会の迷宮 －唐揚げにレモンをかけたなら－（見本）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{background:radial-gradient(#4a3524,#1f150d);color:#2a2119;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;display:flex;flex-direction:column;align-items:center;padding-top:8px}
+  #hud{position:fixed;left:10px;bottom:10px;width:148px;padding:8px 12px;border-radius:12px;background:#0b0805a6;border:1px solid #ffffff26;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font:13px/1.4 system-ui,sans-serif;z-index:5;pointer-events:none}
+  #hud[hidden]{display:none}
+  #hud .stat{display:flex;justify-content:space-between;align-items:baseline}
+  #hud .stat b{font-size:22px;font-variant-numeric:tabular-nums}
+  #hud .gauge{height:5px;background:#ffffff26;border-radius:3px;overflow:hidden;margin-bottom:2px}
+  #hud .gauge i{display:block;height:100%;background:#6fd08c;transition:width .4s}
+  #hud .gauge i.low{background:#ff7b5f}
+  #items{display:flex;flex-wrap:wrap;gap:3px}
+  #items span{font-size:10px;background:#ffffff22;border-radius:8px;padding:0 6px;white-space:nowrap}
+  #bar{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+  #bar button{font:14px serif;color:#f3ead7;background:#0b080566;border:1px solid #b9a98866;border-radius:18px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+  #bar button:disabled{opacity:.3;cursor:default}
+  @media (max-width:700px){
+    #bar{left:auto;right:8px;width:208px;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+    #bar button{font-size:13px;padding:7px 10px}
+    #castBtn,#rubyBtn{order:-1}
+  }
+  #hud b.changed{animation:changed 1.8s}
+  @keyframes changed{0%,60%{color:#ff4d3a;text-shadow:0 0 8px #ff4d3a99}100%{color:#fff}}
+  .more{position:absolute;left:14px;bottom:24px;z-index:1;pointer-events:none;font:bold 13px system-ui,sans-serif;color:#c0210f;animation:blink 1.2s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.15}}
+  #cast{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0805a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #cast[hidden]{display:none}
+  #cast .card{width:min(420px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#f4ecd8;border-radius:10px;padding:14px 20px;box-shadow:0 12px 40px #000a}
+  #cast h3{margin:0 0 6px;font-size:18px;text-align:center;border-bottom:2px solid #8a2c1c;padding-bottom:6px}
+  #castList{margin:0;overflow-y:auto;line-height:2}
+  #castList dt{font-weight:bold;color:#8a2c1c;margin-top:10px}
+  #castList dd{margin:0;font-size:15px}
+  #castList dd span{display:block}
+  #castClose{align-self:center;margin-top:12px;font:14px serif;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
+  #cover{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;perspective:1800px;background:radial-gradient(#4a3524,#1f150d);transition:background .6s}
+  #cover[hidden]{display:none}
+  #cover.open{background:transparent;pointer-events:none}
+  #cover button{width:min(94vw,calc((100vh - 64px) * 1000 / 1489),520px);aspect-ratio:1000/1489;padding:0;border:0;background:none;cursor:pointer;transform-origin:right center;transition:transform .9s ease-in,opacity .35s .55s;filter:drop-shadow(0 14px 26px #000b)}
+  #cover img{display:block;width:100%;height:100%;border-radius:4px}
+  #cover.open button{transform:rotateY(105deg);opacity:0}
+  #cover p{margin:0;color:#f3ead7;font-size:14px;animation:blink 1.8s ease-in-out infinite}
+  #cover.open p{visibility:hidden}
+  .tcy{text-combine-upright:all}
+  #stage{position:fixed;inset:0;z-index:10;cursor:pointer;transition:opacity .2s}
+  #stage.out{opacity:0}
+  .die,.shadow{position:absolute;left:0;top:0;width:var(--die);height:var(--die)}
+  .die{perspective:600px}
+  .shadow{border-radius:50%;background:#000;filter:blur(9px);height:calc(var(--die) * .45);opacity:0}
+  .tilt,.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+  .tilt{transform:rotateX(-20deg) rotateY(14deg)}
+  .side{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10%;border-radius:14%;background:linear-gradient(135deg,#fffdf6,#d9cfb8);border:1px solid #a8987a;backface-visibility:hidden}
+  .side i.pip{width:68%;height:68%;place-self:center;border-radius:50%;background:radial-gradient(#3a2c22,#14100c)}
+  .side.n1 i.pip{width:110%;height:110%;background:radial-gradient(#d0402c,#8a1c10)}
+  .result{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;min-width:190px;padding:8px 18px;border-radius:14px;background:#0b0805cc;border:1px solid #ffffff2e;color:#fff;font:13px/1.5 system-ui,sans-serif;white-space:nowrap}
+  .result b{font-size:28px;line-height:1.3}
+  .result.ok b{color:#7fe29b}
+  .result.ng b{color:#ff8a70}
+  #book{position:relative;display:flex;flex-direction:row-reverse;perspective:1800px;user-select:none;touch-action:none;cursor:pointer;box-shadow:0 12px 30px #0009}
+  .page{position:relative;width:var(--pw);height:var(--ph);overflow:hidden;background-color:#f4ecd8}
+  .page.single{border-radius:3px;background-image:linear-gradient(to left,#0000002e,#0000 22px)}
+  .page.right{background-image:linear-gradient(to right,#00000038,#0000 34px)}
+  .page.left{background-image:linear-gradient(to left,#00000038,#0000 34px)}
+  .view{position:absolute;top:30px;left:calc((var(--pw) - var(--W))/2);width:var(--W);height:var(--H);overflow:hidden}
+  .folio{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;opacity:.6}
+  .flow{position:absolute;top:0;right:0;height:var(--H);width:max-content;writing-mode:vertical-rl;font-size:var(--fs);line-height:var(--L);text-align:justify;line-break:strict}
+  .measure{position:fixed;left:-99999px;top:0;width:var(--W);height:var(--H)}
+  .flow p,.flow h2,.flow .choice{margin:0;line-height:var(--L)}
+  .flow p{text-indent:1em}
+  .flow p.talk,.flow p.list{text-indent:0}
+  .flow p.list{padding-top:2em}
+  .flow p.msg{text-indent:0;font-size:.9em;font-weight:bold;color:#c0210f;margin-left:var(--L)}
+  .flow p.sep{text-indent:0;text-align:center}
+  .flow h2{font-size:1.25em;line-height:calc(var(--L)*2);margin-left:0}
+  .flow h2.title{font-size:1.6em;line-height:calc(var(--L)*3)}
+  .flow h2.small{font-size:1em}
+  .flow h2.sub{font-size:1.05em;padding-top:2em;color:#8a2c1c}
+  .flow .choice{margin-right:var(--L);padding-top:1em;color:#8a2c1c;cursor:pointer}
+  .flow .choice::before{content:"▶";font-size:.7em;margin-bottom:.6em;display:inline-block}
+  .flow .choice:hover{background:#e9d9ab}
+  rt{font-size:.5em;user-select:none}
+  .noruby rt{display:none}
+  .sheet{position:absolute;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d;pointer-events:none;z-index:2}
+  .sheet.fromLeft{left:0}
+  .sheet.fromRight{right:0}
+  .strip{position:absolute;top:0;height:var(--ph);transform-style:preserve-3d}
+  .face{position:absolute;top:0;bottom:0;left:-.5px;right:-.5px;overflow:hidden;backface-visibility:hidden}
+  .face.back{transform:rotateY(180deg)}
+  .shade{position:absolute;inset:0;background:#3a2410;opacity:var(--dark,0)}
+</style>
+</head>
+<body>
+<div id="book"></div>
+<div id="hud" hidden>
+  <div class="stat"><span>体力</span><b id="hpV"></b></div>
+  <div class="gauge"><i id="hpBar"></i></div>
+  <div class="stat"><span>運</span><b id="luckV"></b></div>
+  <div id="items"></div>
+</div>
+<div id="bar">
+  <button id="next">◀ 次の頁</button>
+  <button id="castBtn">登場人物</button>
+  <button id="rubyBtn">ふりがな：あり</button>
+  <button id="prev">前の頁 ▶</button>
+</div>
+<div id="cover">
+  <button id="coverBtn" aria-label="本を開く"><img src="assets/cover.webp" alt="新年会の迷宮 ――唐揚げにレモンをかけたなら――"></button>
+  <p>表紙を押して、本を開く</p>
+</div>
+<div id="cast" hidden>
+  <div class="card" role="dialog" aria-label="登場人物">
+    <h3>登場人物</h3>
+    <dl id="castList"></dl>
+    <button id="castClose">閉じる</button>
+  </div>
+</div>
+<script src="ruby.js"></script>
+<script src="book.js"></script>
+<script src="dice.js"></script>
+<script>
+'use strict';
+const KEY='nomikai.endings';
+const d6=()=>1+Math.floor(Math.random()*6);
+const roll=n=>Array.from({length:n},d6);
+const rolled=[]; /* このあと転がして見せるサイコロ */
+
+let S,history=[],marks=3,msg='',tale='';
+const say=t=>{tale+=(tale?'\n':'')+t;};
+const fresh=()=>({scene:'title',hp:0,luck:0,eva:0,like:0,items:{},rolls:[],prep:0,done:{},loop:0,night:false});
+
+/* 体力判定：サイコロ3つが体力以下なら成功。運試し：2つが運以下なら成功し、運は1減る */
+function hpTest(){const a=roll(3),s=a[0]+a[1]+a[2],ok=s<=S.hp;rolled.push({title:'体力判定',values:a,ok,note:`（体力 ${S.hp} 以下で成功）`});msg+=`体力判定に${ok?'成功した':'失敗した'}。`;return ok;}
+function luckTest(){const a=roll(2),s=a[0]+a[1],ok=s<=S.luck;rolled.push({title:'運試し',values:a,ok,note:`（運 ${S.luck} 以下で成功）`});msg+=`運試しに${ok?'成功した':'失敗した'}。`;S.luck=Math.max(2,S.luck-1);return ok;}
+function hp(n){S.hp+=n;msg+=n>0?`体力が${n}増えた。`:`体力が${-n}減った。`;}
+const eva=n=>{S.eva+=n;msg+=n>0?'取引先の評価が上がった。':'取引先の評価が下がった。';};
+const like=n=>{S.like+=n;msg+=n>0?'あの子の好感度が上がった。':'あの子の好感度が下がった。';};
+const C=(label,go,off)=>({label,go,off});
+
+const ENDINGS={
+  normal:['無事これ名馬',`各駅停車の端の席が、奇跡的に空いていた。暖房が足元からじんわり効いてくる。
+スマホを開くと、部署のグループに「本日はお疲れさまでした！」が十二件。あなたは当たり障りのないスタンプを一つ押した。
+最寄り駅のコンビニで、少し高いカップアイスを買う。風呂につかると、居酒屋の煙の匂いがようやく髪から抜けた。
+何も起きなかった。誰にも何も言われない月曜日が約束されている。
+何も起きない新年会ほど、尊いものはない。`],
+  tuna:['大漁旗の下で',`低いエンジン音で目が覚めた。床が、右に、左に、ゆっくり傾く。
+丸い窓の向こうは一面の鉛色の海で、スマホには「圏外」の二文字。枕元には、あなたの名前と、見覚えのあるぐにゃぐにゃの署名が入った紙があった。
+「新入り！　いつまで寝てる！　マグロが来たぞ！」
+カレンダーによれば、帰港は十か月後。
+ワイシャツの胸ポケットの中で、鼻眼鏡が朝日を受けて光っていた。`],
+  love:['春は一月に来る',`発車ベルが鳴り、ドアが閉まり、電車が行った。二人とも乗らなかった。
+あの子はマフラーに口元をうずめたまま、しばらく黙っていた。白い息が二度、三度。
+「……うん。私も、もう少し話したいと思ってました」
+電車をあと三本見送った。指の感覚はもうない。
+今年の運は、たぶん今夜で使い切った。それで構わない。`],
+  job:['新天地',`一か月後の月曜日。あなたは真新しい社員証を首にかけて、取引先だった会社の会議室に座っていた。
+前の会社の大山部長は、送別会で三時間「俺が若い頃は」を語り、最後に少しだけ泣いた。
+隣の席の黒田マネージャーが、書類から顔を上げずに言う。
+「そうだ。来年の新年会、幹事よろしくね」
+どこへ行っても、新年会はある。`],
+  pay:['全額自腹',`調べたら、田中さんの予約は「来週の」金曜日だった。
+寒空に二十二人。あなたは駅前で唯一空いていた、鉄板焼きの店に飛び込んだ。大理石のカウンター。値段の書いていないメニュー。
+宴は大いに盛り上がった。部長は追加の肉を二回頼んだ。
+店長が笑顔で差し出した伝票は、あなたの手取りより一桁しか少なくなかった。
+「領収書のお名前は？」
+一月の食事は、もやしに決まった。`],
+  cut:['取引停止',`「……その曲、そのグループのじゃないですよね」
+黒田マネージャーの手が止まった。さっきまでの笑顔が、すっと消える。
+「知らないのに、知ってるふりをしたんですか。あのタオル、解散ライブのなんですが」
+座敷の温度が三度下がった。
+月曜日、いつもの発注書は届かなかった。火曜日も届かなかった。`],
+  ban:['出入り禁止',`腕をまくり、座卓にひじをつき、「勝負です」と言った。
+相手は静かに上着を脱いだ。学生時代はボート部だったと、あとで知った。
+一秒だった。倒れた腕がグラスをなぎ払い、ビールがあの子の膝にかかった。
+「うちの子の服、どうしてくれるの」
+うちの子。
+取引先の受付には今も、あなたの似顔絵が貼られているという。`],
+  loop:['二十年後',`「俺が若い頃はな」
+いい声が座敷に響いた。聞き覚えのある声だ。自分の声だった。
+見下ろすと、腹が出ている。名刺には「部長」とある。目の前の若手は、同じ角度で三度うなずき、腰を浮かせてトイレの方角を確かめている。
+あなたは止まれない。まだ話は、バブルにも届いていないのだ。`],
+  far:['知らない終着駅',`「お客さん、終点ですよ」
+ホームに降りた瞬間、酔いが半分さめた。改札は無人。駅前にあるのは、明かりのついた自販機が一台と、暗闇と、遠くの犬の声。
+時刻は零時五十分。タクシー会社の看板の電話番号は、呼び出し音が鳴るだけだった。
+あなたは温かいコーンポタージュを両手で包み、始発までの五時間と向き合った。`],
+  port:['漁港の朝',`隣の駅まで歩けば何とかなる。そう思って線路沿いを歩き出したのが間違いだった。
+潮の匂いが濃くなり、空が白み、カモメが鳴いた。着いたのは漁港だった。
+長靴の人が、スーツ姿のあなたを上から下まで眺めた。
+「おう、手伝いに来たのか。人が足りねえんだ。乗れ乗れ」
+断る体力は、残っていなかった。`],
+  pole:['柱への告白',`あなたは想いのすべてを伝えた。初めて会った日のこと、コピー機の紙詰まりを直してくれた日のこと。
+相手は口を挟まず、最後まで静かに聞いてくれた。こんなに受け止めてもらえたのは初めてだ。
+返事を待って抱きつくと、ひんやりと硬かった。駅の柱だった。
+あの子は三分前の電車で帰っている。たぶん、全部は見られていない。たぶん。`],
+  sleep:['寝落ち',`座敷の暖かさ。遠くなる笑い声。まぶたが、どうしても上がらない。
+最後に聞こえたのは「この人、どうする？」「起こすと面倒だし」だった。
+翌朝九時、開店準備の掃除機の音で目が覚めた。体の上には座布団が七枚。額には油性ペンで「本年もよろしくお願いします」。
+通知は四十七件。そのうち動画が六件。開く勇気はない。`],
+  legend:['伝説の夜',`お守りを握ったとたん、手のひらがじんと熱くなった。
+立ち上がると、言葉が勝手にあふれ出した。去年の失敗、支えてくれた人たち、今年やりたいこと。一度もかまなかった。
+鈴木さんがハンカチを取り出し、黒田マネージャーは鞄から契約書を出し、大山部長は「もう俺の時代じゃないな」と引退を決めた。あの子は真っ先に立ち上がって拍手した。
+翌朝、あなただけが、一言も覚えていなかった。`]
+};
+const end=k=>{S.ending=k;return 'end';};
+
+/* 登場人物。key が本文に出たら一覧に載り、notes は右の言葉を読んだ後に書き足される（先のネタばれをしない） */
+const CAST=[
+  {key:'あなた',name:'あなた',desc:'この本の主人公。今夜の新年会を生きて帰りたい。',notes:[]},
+  {key:'あの子',name:'あの子',desc:'ちょっと気になる人。今夜の新年会に来るらしい。',
+    notes:[['黒田マネージャーの子。会社では内緒。',/うちの(親|子)/]]},
+  {key:'黒田',name:'黒田マネージャー',desc:'大事な取引先のマネージャー。今夜のゲスト。',
+    notes:[['酒に強く、飲み方で人を見るという噂。',/飲み方で人を見る/],['アイドル「星屑ハンバーグ」の熱心なファンらしい。',/蛍光ピンクのタオル/],['あの子の親。',/うちの(親|子)/]]},
+  {key:'大山部長',name:'大山部長',desc:'あなたの上司。粗相がないかを何より気にしている。',
+    notes:[['昔話が始まると、とても長い。',/俺が若い頃はな/]]},
+  {key:'高橋',name:'高橋',desc:'あなたの後輩。くじ引きや進行を任されがち。',notes:[]},
+  {key:'田中',name:'田中さん',desc:'今夜の幹事。開始直前に連絡がつかなくなった。',notes:[]},
+  {key:'鈴木',name:'鈴木さん',desc:'経理の人。落ち着いていて、段取りに強い。',notes:[]}
+];
+
+const PREP=[
+  ['ukon','ウコンドリンクを飲む',()=>{say('コンビニの棚の前で三分悩み、いちばん高い金色の小瓶を選んだ。店の外で腰に手を当てて一気に飲む。苦い。効いている気がする。');hp(4);}],
+  ['nap','十五分だけ仮眠する',()=>{say('会議室の奥で椅子を三つ並べ、コートをかぶって横になった。目覚ましが鳴ったとき、頬に椅子の縫い目がくっきり残っていたが、頭は軽い。');hp(3);}],
+  ['glasses','雑貨屋で鼻眼鏡を買う',()=>{say('パーティーグッズの棚で、黒ぶち眼鏡に大きな鼻とひげが付いた逸品と目が合った。税込三百三十円。レジの店員さんは何も言わなかった。使う時が来ないことを祈り、胸ポケットにしまう。');}],
+  ['idol','流行りのアイドルを予習する',()=>{say('後輩に聞くと、最近は「星屑ハンバーグ」という五人組が熱いらしい。代表曲は「肉汁シンデレラ」。メンバーの名前と担当の色を、手のひらにメモして覚えた。');}],
+  ['cash','ＡＴＭで多めに下ろす',()=>{say('手数料二百二十円に目をつぶり、三万円を下ろした。財布が厚いと、背筋まで伸びる。給料日まであと十九日あることは、今は考えない。');}],
+  ['shine','道端で光る物を拾いに行く',()=>{say('向かいの植え込みで、何かが夕日を返している。なぜか気になって仕方がない。');if(luckTest()){S.items.charm=true;say('拾い上げると、色あせた古いお守りだった。「言霊成就」の刺しゅう。握ると、カイロのように温かい。');}else say('ガムの銀紙だった。革靴は泥だらけになった。');}]
+];
+
+const SCENES={
+  title:()=>({h:'新年会の迷宮',sub:'――唐揚げにレモンをかけたなら――',t:`一月十日、金曜日。午後五時四十分。
+年明けの仕事はまだ体になじまず、パソコンの画面の隅で時計ばかりが気になる。
+今夜は会社の新年会。場所は駅前の居酒屋「だるま」、飲み放題二時間、会費五千円。
+大事な取引先の黒田マネージャーもゲストで参加する。大山部長は朝から三回、「粗相のないようにな」と言いに来た。
+そのうえ、ちょっと気になるあの子も来るという噂だ。給湯室で聞いたのだから、間違いない。
+あなたはそっと、引き出しの手鏡をのぞいた。
+まず気合を入れて準備しなければ。`,
+    c:[C('サイコロを振って、今夜の自分を決める',()=>'dice')]}),
+  dice:()=>{
+    const r=S.rolls;
+    if(r.length<3){
+      const what=r.length<2?`体力のサイコロを振る（${r.length+1}回目／2回）`:'運のサイコロを振る';
+      return {h:'あなたの今夜の実力',t:`昨夜は何時に寝たか。昼は何を食べたか。今朝の占いは何位だったか。すべてがこの出目に出る。
+
+体力 ＝ 8 ＋ サイコロ2回。酒を飲むと減り、0になると寝落ちする。
+運 ＝ 6 ＋ サイコロ1回。運試しをするたびに1減る。`,
+        c:[C(what,()=>{const v=d6();S.rolls=[...S.rolls,v];if(S.rolls.length===3){S.hp=8+S.rolls[0]+S.rolls[1];S.luck=6+S.rolls[2];}rolled.push({title:S.rolls.length<3?'体力のサイコロ':'運のサイコロ',values:[v]});return 'dice';})]};
+    }
+    return {h:'あなたの今夜の実力',t:`今夜の数字が決まった。
+
+手鏡の中の顔は、${S.hp>=16?'血色がいい。今夜は戦える。':'目の下にうっすら隈がある。無理は禁物だ。'}
+この体で、今夜を生き延びる。`,c:[C('準備にとりかかる',()=>'prep')]};
+  },
+  prep:()=>({h:'開始まで、あと一時間',t:S.prep?`腕時計を見る。まだ少し時間がある。
+準備できるのは、あと一つだけだ。`:`定時のチャイムが鳴った。開始は七時。店までは歩いて十分。
+大山部長は早くもネクタイをゆるめ、「今日は語るぞ」と肩を回している。嫌な予感がする。
+使える時間で、準備は二つできる。何をする？`,
+    c:PREP.filter(p=>!S.done[p[0]]).map(p=>C(p[1],()=>{S.done[p[0]]=true;if(p[0]!=='shine'&&p[0]!=='ukon'&&p[0]!=='nap')S.items[p[0]]=true;p[2]();S.prep++;return S.prep>=2?'host':'prep';}))}),
+
+  host:()=>({h:'幹事が消えた',t:`午後六時五十五分。「だるま」の赤ちょうちんの前に、コート姿の同僚たちが固まって足踏みしている。
+そこへ後輩の高橋が、青い顔で駆け寄ってきた。
+「大変です。幹事の田中さんと連絡がつきません。お店の人は、その名前の予約はないって……」
+二十二人。金曜の夜。吐く息は白い。
+道の向こうから、黒田マネージャーの黒いコートが近づいてくる。猶予は三分ほどだ。
+全員が、地面か、スマホを見ている。
+あなたの足も、じりじりと電柱のほうへ向かいかけている。`,
+    c:[C('「よし、代わりにやる」と引き受ける',()=>{
+        if(S.items.cash){say('「人数分の前金、今払います」厚い財布を見せると、店長の目が変わった。二階の座敷の戸が、すっと開く。戻ってきたあなたに、高橋が拝むように手を合わせた。あの子も、少し驚いた顔でこちらを見ている。');eva(1);like(1);return 'seat';}
+        say('あなたは暖簾をくぐり、店長に頭を下げた。あとは店の都合しだいだ。');
+        if(luckTest()){say('「ちょうど今、団体のキャンセルが出まして」二階の座敷が空いた。コートを脱ぎながら、みんながあなたの肩をたたいていく。あの子の「すごいですね」が、耳に残った。');eva(1);like(1);return 'seat';}
+        say('「申し訳ありません、本日は満席で」店長の背後で、戸がぴしゃりと閉まった。');
+        return end('pay');}),
+      C('気配を消して、誰かがやるのを待つ',()=>{say('あなたは電柱の陰で、来てもいないメールに返信するふりをした。スマホの画面は、ずっと天気予報だった。五分後、経理の鈴木さんが予約画面の日付を突きつけて店長と交渉し、座敷を勝ち取ってきた。あなたは何もしていない顔で、いちばん後ろから入った。');return 'seat';})]}),
+
+  seat:()=>({h:'席をめぐる戦い',t:`二階の座敷は掘りごたつ。畳の匂いと、下の階から上がってくる焼き鳥の煙。
+卓の上には、小鉢のお通し、逆さに伏せたグラス、そして汗をかいた瓶ビール。
+「今日はくじ引きで席を決めまーす」高橋が割り箸の束を差し出した。
+あの子は窓際の席に決まったらしく、マフラーをたたんでいる。その右隣が、まだ空いている。
+左隣には黒田マネージャーの鞄。斜め向かいでは、大山部長が手招きする相手を物色中だ。`,
+    c:[C('運にまかせて、くじを引く',()=>{if(luckTest()){S.night=true;say('割り箸の先の数字は「七」。窓際の、右隣だ。「あ、お隣ですね」とあの子が座布団を少し寄せてくれた。');like(1);}else say('「三」。大山部長の真横だった。「おお、君か！　ついてるなあ！」ついていない。');return 'toast';}),
+      C('トイレに立つふりをして、戻りざまに窓際へ滑り込む',()=>{if(hpTest()){S.night=true;say('くじの混乱に紛れ、ハンカチで手を拭きながら、ごく自然に着席した。誰も気づかない。あの子だけが、小声で「今の、見てましたよ」と笑った。');like(1);}else{say('座布団の端につまずき、両手を広げて畳に着地した。全員の視線。結局、入口いちばん手前の「注文係の席」に座ることになった。');like(-1);}return 'toast';})]}),
+
+  toast:()=>({h:'乾杯',t:`「えー、本日はお日柄もよく」大山部長の挨拶が始まって七分。瓶ビールの泡はとっくに消えた。
+「……というわけで、乾杯！」
+グラスが一斉に鳴る。
+${S.night?'右隣のあの子が「今年もよろしくお願いします」と、グラスを少し低くして合わせてきた。柚子のような香りがする。':'あの子は卓のはるか向こう。湯気と人の頭の間に、笑った横顔がときどき見えるだけだ。'}
+正面では黒田マネージャーが、あなたのグラスの減り方をじっと見ている。この人は酒に強く、飲み方で人を見るという噂がある。
+最初の一杯を、どうする？`,
+    c:[C('一気に飲み干す',()=>{say('喉を鳴らして空にし、グラスを置いた。「いいねえ！」黒田マネージャーがすかさず瓶を傾ける。ラベルを上にした、きれいな注ぎ方だ。空きっ腹が、かっと熱くなる。');hp(-5);eva(1);return 'lemon';}),
+      C('ゆっくり味わう',()=>{say('ひと口飲んで、お通しのひじきをつまむ。誰の印象にも残らない、正しい飲み方だ。それでも体はじわりと温まってきた。');hp(-2);return 'lemon';}),
+      C('ウーロン茶で乾杯する',()=>{say('「あれ、飲まないの？」黒田マネージャーは瓶を持った手を宙で止め、静かに自分のグラスに注いだ。その背中が少し寂しい。');eva(-1);return 'lemon';})]}),
+
+  lemon:()=>({h:'唐揚げとレモン',t:`乾杯から十五分。枝豆と冷ややっこを片づけたところへ、「お待たせしましたー！」と大皿が到着した。
+唐揚げ。揚げたてで、衣がまだ小さくはぜている。
+その脇に、くし切りのレモンが四つ。
+会話が、ふっと途切れた。
+高橋はレモンを見て、部長を見た。鈴木さんは取り皿を配る手を止めた。あの子は「どうします？」という目をしている。
+日本中の宴席で、いくつもの友情を壊してきた瞬間だ。`,
+    c:[C('「レモン、かけてもいいですか？」と聞く',()=>{say('「かけない派です」「私はかける派」「じゃあ半分で」。皿の上に国境が引かれ、なぜかそこから話が弾んだ。あの子はかけない派だった。覚えておこう。');eva(1);like(1);return 'story';}),
+      C('気を利かせて、無言で全体にしぼる',()=>{say('手際よく四切れ全部をしぼった。顔を上げると、鈴木さんの箸が止まっている。黒田マネージャーが、小さく「あ」と言った。その一音が、いつまでも耳から離れない。');eva(-1);like(-1);return 'story';}),
+      C('レモンがかかる前に、唐揚げを全部食べる',()=>{say('争いの元を絶つ。あなたは箸を構えた。一個、二個、三個。');if(hpTest()){say('十二個を完食した。一瞬の静寂ののち、座敷は拍手に包まれた。「若いっていいねえ！」と黒田マネージャーが追加を注文する。');eva(1);}else{say('七個目で上あごを焼き、九個目で胃が降参した。涙目で水を飲むあなたを、全員が黙って見ていた。');hp(-4);}return 'story';})]}),
+
+  story:()=>({h:'部長の昔話',t:[`二杯目が三杯目になったころ、大山部長がおしぼりで顔をぐいと拭き、遠い目をした。
+顔は赤く、ネクタイは肩にかかっている。
+「俺が若い頃はな……携帯なんてなかった。取引先の玄関で、三時間待ったもんだ」
+周りの人が、自然な動きで席を立っていく。気づけば、あなたの逃げ道だけがふさがれていた。
+壁の時計は、八時五分。`,`「俺が若い頃はな……携帯なんてなかった」
+大山部長がおしぼりで顔を拭き、遠い目をした。
+――あれ。さっきも聞いた。
+高橋が同じ角度でグラスを倒し、同じ言葉で謝っている。壁の時計は、また八時五分。
+気づいているのは、あなただけだ。`,`「俺が若い頃はな……」
+三度目だ。時計は八時五分。唐揚げは冷めないまま湯気を立て、高橋のグラスは倒れる直前で止まりかけている。
+部長の目だけが、ぎらぎらと生きている。
+次に同じ返し方をしたら、二度と戻れない気がする。`][S.loop],
+    c:[C('「それで、どうなったんですか？」と身を乗り出す',()=>{S.loop++;if(S.loop>=3){say('「よくぞ聞いた！」部長があなたの肩をがっしりつかんだ。その手が離れることは、もうなかった。');return end('loop');}say('完璧な相づちを打ってしまった。部長は満面の笑みで深くうなずき……景色が、ぐにゃりとゆがんだ。');hp(-2);return 'story';}),
+      C('「その話、三回目です」と指摘する',()=>{say('座敷が静まり返った。部長は口を開けたまま固まり、やがて「……そうか」と手酌を始めた。時計の針が、八時六分へ動く。黒田マネージャーは肩を震わせて笑いをこらえている。');eva(-1);return 'bag';}),
+      C('「部長、その話、本にしましょう」',()=>{say('「本に……俺の話が？」部長の目がうるんだ。「題名を考えてくる」と言い残し、紙ナプキンとペンを持って隅の卓へ去っていく。時間が動き出した。鮮やかな手際に、黒田マネージャーが感心している。');eva(1);return 'bag';}),
+      C('「ちょっとトイレに」と逃げる',()=>{if(luckTest()){say('個室で五分、スマホを眺めた。戻ると部長は別の犠牲者をつかまえていた。高橋よ、すまない。');return 'bag';}S.loop++;say('戻ると、部長はあなたの席の隣に移動して待っていた。「どこまで話したっけ。まあいい、最初からだ」');if(S.loop>=3)return end('loop');return 'story';})]}),
+
+  bag:()=>({h:'マネージャーの秘密',t:`宴もなかば。座敷の空気はすっかりゆるみ、あちこちで席の移動が始まった。
+黒田マネージャーが名刺入れを探して、黒い革の鞄を開ける。取引の席では一度も笑ったことがないと言われる人の鞄だ。
+中からのぞいたのは、書類と、眼鏡ケースと――丁寧にたたまれた、蛍光ピンクのタオル。
+「星屑ハンバーグ」。
+アイドルグループの名前が、でかでかと入っている。
+黒田マネージャーは気づいていない。あなたと、目が合う。`,
+    c:[C('見なかったことにする',()=>{say('あなたは天井の染みに強い関心を示した。黒田マネージャーは静かに鞄を閉じた。大人の夜だ。');return 'family';}),
+      C('「星屑ハンバーグ、いいですよね」と話を合わせる',()=>{
+        say('黒田マネージャーの動きが止まった。「……知ってるの？　いちばん好きな曲は？」試されている。');
+        if(S.items.idol){say('「肉汁シンデレラです。二番の、緑担当のソロがたまりません」一拍おいて、両手で固い握手をされた。「今度の現場、一緒に行こう」同志が誕生した。');eva(3);return 'family';}
+        say('あなたは、ありそうな曲名を口にした。');
+        if(luckTest()){say('「愛のデミグラス！　隠れた名曲だよね！」実在した。黒田マネージャーは身を乗り出して二十分語り、あなたはうなずき続けた。');eva(2);return 'family';}
+        return end('cut');})]}),
+
+  family:()=>({h:'あの子の正体',t:`ふと見ると、あの子が黒田マネージャーの隣に座っている。
+「もう、飲みすぎ」と言いながら、グラスをさっと水に取り替えた。そして肩をぽんとたたく。
+黒田マネージャーが、見たこともない顔でふにゃりと笑う。
+取引先の人に、あの距離。あの口調。
+胸の奥がざわつく。まさか、この二人は……。
+ビールのせいか、考えがどんどん悪いほうへ転がっていく。`,
+    c:[C('負けじと割り込み、腕相撲を挑む',()=>{say('「マネージャー！　男も女も関係ない、腕で勝負です！」自分でも何を言っているのか分からない。');if(hpTest()){say('長い戦いの末、あなたが勝った。あの子があきれて言う。「うちの親に、何するんですか」……うちの、親。背中を冷たい汗が伝った。');eva(-2);return 'gag';}return end('ban');}),
+      C('「お知り合いなんですか？」と素直に聞く',()=>{say('あの子は周りを見回してから、耳元でささやいた。「うちの親なんです。会社では内緒ですよ」胸のざわつきが、すうっと消える。秘密を一つ、分けてもらった。');like(1);eva(1);return 'gag';}),
+      C('黙って、ひとりで飲む',()=>{say('手酌で三杯。冷めた軟骨揚げをかじる。氷の音だけが友達だ。遠くで二人の笑い声がする。');hp(-4);return 'gag';})]}),
+
+  gag:()=>({h:'余興の時間',t:`「えー、宴もたけなわではございますが」高橋が立ち上がりかけたのを、大山部長がさえぎった。
+「まだ早い！　誰か一発芸やれ！」
+部長の赤い目が、ゆっくりと卓を見渡す。みんな一斉に、残った枝豆の皮を数え始めた。
+目が、あなたで止まった。
+「君だ。新年だからな。景気のいいやつを頼むぞ」
+黒田マネージャーも、あの子も、こちらを見ている。手のひらに汗がにじむ。`,
+    c:[C('胸ポケットから鼻眼鏡を取り出し、装着する',()=>{say('ゆっくりと立ち上がり、背を向け、振り向いた。鼻。ひげ。真顔。');if(luckTest()){say('一拍の静寂のあと、座敷が爆発した。鈴木さんがウーロン茶を噴き、黒田マネージャーは畳をたたいて泣いている。');eva(2);return 'boat';}say('空調の音がよく聞こえた。誰かが小さく咳をした。あなたは鼻眼鏡をつけたまま、静かに着席した。');eva(-1);like(-1);return 'gripe';},!S.items.glasses),
+      C('割り箸をマイクにして、全力で歌う',()=>{say('選んだのは、誰もが知る昭和の名曲。立ち上がって、目を閉じる。');if(hpTest()){say('サビでは手拍子が起き、部長が肩を組んできた。あの子も小さく口ずさんでいる。');like(1);}else{say('サビの高音で声が裏返り、そのまま戻ってこなかった。気まずい拍手の中、息を切らして座り込む。');hp(-3);}return 'gripe';}),
+      C('「手拍子なら任せてください」と逃げる',()=>{say('誰よりも大きな音で手をたたき、流れを高橋へ送った。高橋は泣きそうな顔でモノマネを始めた。本当にすまない。');return 'gripe';})]}),
+
+  boat:()=>({h:'船の話',t:`笑いが収まったあと、黒田マネージャーがグラス片手に隣へ来て、がっしりと肩を組んだ。日本酒の匂いがする。
+「いやあ、君、根性あるね。気に入った」
+声が一段低くなる。
+「実はね、知り合いの船が若い人を探してるんだ。いい経験になるよ。給料もいい。ちょっと長いけど」
+目の前に、なぜか書類とペンが置かれた。
+「どう？」
+あなたの頭は、酔いでふわふわしている。`,
+    c:[C('「はい、喜んで！」',()=>{say('居酒屋の店員より元気な声が出た。ペンは紙の上を気持ちよくすべった。「よし！　明日の朝五時に迎えを行かせる」みんなが万歳をしてくれた。');return end('tuna');}),
+      C('酔いをこらえて「持ち帰って検討します」と言う',()=>{say('あなたは水を一気に飲み、背筋を伸ばした。');if(hpTest()){say('「持ち帰り、前向きに検討させていただきます」社会人の鑑のような返事ができた。黒田マネージャーは「しっかりしてるね」と書類をしまった。');eva(1);return 'gripe';}say('「持ち帰り」と言うつもりで、口から出たのは「はい喜んで」だった。');return end('tuna');})]}),
+
+  gripe:()=>({h:'本音',t:`九時を回った。卓の上は空いた皿と丸めたおしぼりだらけ。締めの雑炊がくつくつ煮えている。
+気がつくと、あなたは黒田マネージャーを相手に、会社の愚痴をこぼしていた。会議が長いこと。判子が五つ要ること。
+黒田マネージャーは茶化さず、湯のみを両手で包んで聞いている。
+「分かるよ。……で、君は、どんな仕事がしたいの？」
+その目は、もう酔っていない。
+背後のふすまの向こうで、誰かの気配がする。`,
+    c:[C('本音で、仕事への思いを語る',()=>{say('あなたは、入社したころにやりたかったことを、ぽつぽつと話し始めた。途中から止まらなくなった。');if(S.eva>=4){say('黒田マネージャーは最後まで聞くと、ゆっくり湯のみを置いた。');return 'offer';}say('「……うん、頑張ってね」振り向くと、大山部長が腕組みをして立っていた。全部聞かれていた。');eva(-1);return 'after';}),
+      C('「でも今の会社が大好きです」と笑う',()=>{say('黒田マネージャーは少しだけ目を細め、「そう。いい会社だね」と雑炊をよそってくれた。熱くて、うまい。');return 'after';})]}),
+
+  offer:()=>({h:'引き抜き',t:`黒田マネージャーが、名刺の裏に何かを書いて、卓の下からそっと渡してきた。
+携帯の番号と、今より少し大きな数字。
+「うちに来ないか。酔って言ってるんじゃない。今日ずっと、君を見てた」
+心臓が跳ねる。
+そのとき、視界のすみで、大山部長がとっくりを手に立ち上がった。まっすぐこちらへ向かってくる。あと五歩。`,
+    c:[C('「お願いします」と頭を下げる',()=>{say('あなたは早口で、しかしはっきりと言った。部長はあと二歩。');if(luckTest()){say('部長は座布団に足を取られ、とっくりを守ることに全神経を使った。何も聞かれていない。卓の下で、固い握手が交わされた。');return end('job');}say('「何をお願いするって？」部長が二人の間にどすんと座った。黒田マネージャーは名刺をすっと回収し、天気の話を始めた。');return 'after';}),
+      C('「ありがたいですが」と丁重に断る',()=>{say('「そうか。そういう義理堅いところも、いいね」いつの間にか隣にいたあの子が、その返事を聞いて、ほっとした顔をした。');like(1);return 'after';})]}),
+
+  after:()=>({h:'一次会、終了',t:`「お忘れ物ないようにー！」
+靴箱の前は大混雑だ。同じような黒い革靴の中から自分のを探し出し、外へ出ると、一月の風が火照った頬を刺した。
+「二次会行く人ー！　カラオケ取れましたー！」
+部長は電柱に話しかけている。黒田マネージャーは手を挙げた。
+あの子はマフラーを巻きながら、少し迷っているようだ。こちらをちらりと見る。
+「……行きます？」`,
+    c:[C('二次会に行く',()=>{say('狭いカラオケの個室。タンバリン、薄い烏龍ハイ、山盛りのポテト。あの子と一本のマイクで歌った一曲は、下手だったけれど楽しかった。出るころには、喉も体力も残りわずかだ。');hp(-4);like(1);S.late=true;return 'speech';}),
+      C('今夜は帰る',()=>{say('「今日はこのへんで」と頭を下げた。引き際を知る者が、明日を迎えられる。');return 'speech';})]}),
+
+  speech:()=>({h:'締めの挨拶',t:`${S.late?'深夜十一時半、カラオケ店の前。':'駅へ向かう分かれ道。'}高橋が声を張り上げた。
+「それでは最後に、どなたか締めの挨拶を！」
+しん、と静まる。
+大山部長は立ったまま寝ている。鈴木さんは時刻表を見ている。誰もが、自分の靴の先を見つめた。
+冷たい風の中、黒田マネージャーが待っている。${S.items.charm?'\nポケットの中で、あのお守りが急に熱を持った。':''}`,
+    c:[C('お守りを握りしめて、一歩前に出る',()=>end('legend'),!S.items.charm),
+      C('無難に一本締めをする',()=>{say('「それでは皆様、お手を拝借。よーっ」パン。二十二人の手が、一つの音になった。短くて、正しい。');return 'train';}),
+      C('目をそらし続ける',()=>{say('三十秒の沈黙ののち、結局高橋が自分で締めた。声が震えていた。');return 'train';})]}),
+
+  train:()=>({h:'帰り道',t:S.late?`時計を見ると、終電まで四分。
+駅の階段が、やけに長い。足はもつれ、マフラーはほどけ、改札の残高不足の音が遠くで鳴っている。
+発車ベルが聞こえる。`:`駅までの道は、街路樹の電飾がまだ片づけられずに光っている。
+足取りは、まだしっかりしている。コンビニのおでんの匂いに少しだけ心が揺れた。
+改札を抜けると、暖かい風が階段の上から降りてきた。`,
+    c:[C(S.late?'階段を駆け上がって、電車に飛び乗る':'ホームへの階段を上る',()=>{
+      if(S.late){
+        if(!luckTest()){say('閉まるドアにすべり込んだ。座席は暖かく、揺れは優しい。「次は……」の先を、聞くことはできなかった。');return 'asleep';}
+        say('閉まりかけたドアに体をねじ込んだ。間に合った。乗り換え駅で、息を整えながら降りる。');
+      }
+      return 'platform';})]}),
+
+  asleep:()=>({h:'車内',t:`ガタン、と大きく揺れて目が覚めた。
+車内にはほとんど人がいない。網棚に誰かの忘れた傘。口の端が冷たい。
+窓の外は真っ暗で、ときどき踏切の赤い光が流れていくだけだ。
+「次は、しおさい浜。しおさい浜です」
+聞いたこともない駅名だった。`,
+    c:[C('ドアが開いた瞬間、飛び降りる',()=>{if(luckTest()){say('反対側に上りの電車が……来なかった。時刻表の最後の数字は、二時間前だ。');return end('far');}say('寒さで頭がはっきりしないまま、あなたは「歩こう」と思いついた。');return end('port');})]}),
+
+  platform:()=>({h:'駅のホーム',t:S.like>=3?`ホームの端の自販機の前に、あの子がひとりで立っていた。
+両手で缶のミルクティーを包み、あなたに気づくと、少しだけ目を大きくした。
+「あ。……今日、楽しかったですね」
+もう一本買って、差し出してくる。指先が一瞬触れた。
+電光掲示板には、次の電車まで六分。周りには誰もいない。
+言うなら、今だ。`:`線路の向こうのホームに、あの子が見えた。
+こちらに気づいて、小さく会釈する。あなたも会釈を返す。
+何か言おうと口を開いたところへ電車が滑り込み、走り去ったあとには、誰もいなかった。
+今夜は、そういう夜だった。`,
+    c:S.like>=3?[C('想いを伝える',()=>{say('あなたは缶を握りしめ、息を大きく吸った。');if(S.hp>=8){say('ろれつは、なんとか回っている。まっすぐに、短く伝えた。');return end('love');}say('目の焦点が合わない。あの子が二人、いや三人に見える。いちばん近くの一人に向かって、話し始めた。');return end('pole');}),
+      C('「今年もよろしく」とだけ言う',()=>{say('「はい。よろしくお願いします」あの子は手を振って電車に乗った。言わなかった言葉は、来年まで取っておく。');return end('normal');})]:[C('家に帰る',()=>end('normal'))]})
+};
+
+const seen=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}};
+const $=id=>document.getElementById(id);
+function choose(choice){
+  history.push({state:JSON.stringify(S),msg,tale});
+  msg='';tale='';
+  let next=choice.go();
+  if(next!=='end'&&S.luck&&S.hp<=0)next=end('sleep'); /* S.luck が0の間はサイコロを振る前 */
+  const finish=()=>{
+    S.scene=next;
+    if(next==='end'){const a=seen();if(!a.includes(S.ending)){a.push(S.ending);try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}}
+    render();
+  };
+  const dice=rolled.splice(0);
+  if(dice.length&&!window.fast)throwDice(dice).then(finish);else finish();
+}
+function back(){
+  const p=history.pop();if(!p||!marks)return;
+  marks--;S=JSON.parse(p.state);msg=p.msg;tale=p.tale;render();
+}
+function restart(){S=fresh();history=[];marks=3;msg='';tale='';render();}
+
+setupBook();
+restart();
+</script>
+</body>
+</html>
