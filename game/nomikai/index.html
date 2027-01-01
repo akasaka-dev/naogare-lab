@@ -96,6 +96,19 @@
   .face{position:absolute;top:0;bottom:0;left:-.5px;right:-.5px;overflow:hidden;backface-visibility:hidden}
   .face.back{transform:rotateY(180deg)}
   .shade{position:absolute;inset:0;background:#3a2410;opacity:var(--dark,0)}
+  @media (max-height:500px) and (orientation:landscape){
+    body{justify-content:center;padding-top:0}
+    .view{top:14px}
+    .folio{display:none}
+    .flow h2.sub{font-size:1em;padding-top:.4em}
+    .more{bottom:16px;font-size:11px}
+    #hud{left:8px;bottom:8px;width:104px;padding:6px 10px}
+    #bar{left:auto;right:8px;bottom:8px;width:100px;flex-direction:column;flex-wrap:nowrap;gap:8px}
+    #bar button{font-size:12px;padding:8px 4px}
+    #castBtn,#rubyBtn{order:0}
+    #cover button{width:calc((100vh - 44px) * 1000 / 1489);width:calc((100dvh - 44px) * 1000 / 1489)}
+    #cover p{font-size:12px}
+  }
 </style>
 </head>
 <body>

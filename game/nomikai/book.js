@@ -4,6 +4,12 @@ const R=t=>ruby(String(t)).replace(/\d+/g,m=>m.length<3?`<span class="tcy">${m}<
 const view={flow:null,page:0,count:1,scene:null,choices:[],m:null,busy:false};
 
 function metrics(){
+  /* 携帯の横向きなど高さが低い画面では、操作欄を左右に置いて本に高さを使う（CSSの max-height:500px と対） */
+  if(innerHeight<=500&&innerWidth>innerHeight){
+    const room=innerWidth-236,spread=room>=500,fs=15,L=31,pad=14;
+    const pw=Math.floor(Math.min(spread?room/2:room,480)),ph=innerHeight-12;
+    return {spread,fs,L,pw,ph,W:Math.floor((pw-2*pad)/L)*L,H:Math.floor((ph-44)/fs)*fs};
+  }
   const spread=innerWidth>=820&&innerWidth>innerHeight;
   const fs=innerWidth<500?17:18,L=Math.round(fs*2.1),pad=innerWidth<500?14:28;
   const pw=Math.floor(Math.min(spread?(innerWidth-48)/2:innerWidth-16,480));
