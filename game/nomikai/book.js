@@ -36,8 +36,8 @@ function buildHTML(){
     view.choices=s.c.filter(c=>!c.off);
     view.choices.forEach((c,i)=>choice(c.label,`data-i="${i}"`));
   }
-  if(history.length&&S.scene!=='dice'&&marks)choice(`こっそり一つ戻る（あと${marks}回）`,'data-act="back"');
   if(S.scene==='end')choice('最初から読み直す','data-act="restart"');
+  if(history.length&&S.scene!=='dice'&&marks)choice(`こっそり一つ戻る（あと${marks}回）`,'data-act="back"');
   return h;
 }
 
@@ -204,14 +204,15 @@ function makeShot(){
   g.fillStyle='#f4ecd8';g.fillRect(0,0,1080,1200);
   g.fillStyle='#8a2c1c';g.fillRect(0,0,1080,18);g.fillRect(0,1182,1080,18);
   text('新年会の迷宮',540,100,68,'#8a2c1c');
-  text('今回のエンディング',540,165,30,'#2a2119');
-  text(`「${ENDINGS[S.ending][0]}」`,540,250,68,'#c0210f','center',1000);
+  const cur=S.scene==='end'?S.ending:null;
+  text(cur?'今回のエンディング':'集めたエンディング',540,165,30,'#2a2119');
+  text(cur?`「${ENDINGS[cur][0]}」`:`${Object.keys(ENDINGS).filter(k=>seen().includes(k)).length}／${Object.keys(ENDINGS).length}`,540,250,68,'#c0210f','center',1000);
   const img=document.querySelector('#coverBtn img');
   if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
   const a=seen(),keys=Object.keys(ENDINGS);
   text(`エンディングリスト　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
   keys.forEach((k,i)=>{
-    const y=408+i*55,now=k===S.ending,got=a.includes(k);
+    const y=408+i*55,now=k===cur,got=a.includes(k);
     if(now){g.fillStyle='#c0210f1f';g.fillRect(560,y-39,480,52);}
     text(String(i+1),610,y,24,'#8a2c1c','right');
     text(ENDINGS[k][0],635,y,32,got?'#2a2119':'#8c8578','left',390);
@@ -232,17 +233,18 @@ function saveShot(){
 function showZukan(open){
   const box=$('zukan');box.hidden=!open;
   if(!open)return;
-  const a=seen(),keys=Object.keys(ENDINGS);
+  const a=seen(),keys=Object.keys(ENDINGS),cur=S.scene==='end'?S.ending:null;
   $('zukanCount').textContent=`${keys.filter(k=>a.includes(k)).length}／${keys.length}`;
   $('zukanList').innerHTML=keys.map(k=>a.includes(k)
-    ?`<li${k===S.ending?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===S.ending?'<small>今回</small>':''}</li>`
+    ?`<li${k===cur?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===cur?'<small>今回</small>':''}</li>`
     :`<li class="unknown"><span>${R(ENDINGS[k][0])}</span></li>`).join('');
   $('zukanList').scrollTop=0;
   $('shotBtn').textContent=canShareShot()?'画像を保存・共有':'画像を保存';
   makeShot();
   /* 投稿文には今回のエンディングとリストの進みを入れる。手元の確認用アドレスは載せない */
   const where=/^(localhost|127\.)/.test(location.hostname)?'':'\n'+location.origin+location.pathname;
-  const text=encodeURIComponent(`『新年会の迷宮』でエンディング「${ENDINGS[S.ending][0]}」にたどり着きました（エンディングリスト ${$('zukanCount').textContent}） #新年会の迷宮${where}`);
+  const count=$('zukanCount').textContent;
+  const text=encodeURIComponent((cur?`『新年会の迷宮』でエンディング「${ENDINGS[cur][0]}」にたどり着きました（エンディングリスト ${count}）`:`『新年会の迷宮』のエンディングを ${count} 集めました`)+` #新年会の迷宮${where}`);
   $('shareX').href='https://x.com/intent/post?text='+text;
   $('shareThreads').href='https://www.threads.com/intent/post?text='+text;
 }
@@ -305,6 +307,6 @@ function setupBook(){
     $('rubyBtn').textContent='ふりがな：'+(off?'なし':'あり');
     view.page=0;layout();draw(0);
   };
-  addEventListener('keydown',e=>{if(!$('mail').hidden||!$('tanaka').hidden)return;if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
+  addEventListener('keydown',e=>{if(!$('mail').hidden||!$('tanaka').hidden)return;if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
   addEventListener('resize',()=>{view.page=0;layout();draw(0);});
 }

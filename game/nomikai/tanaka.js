@@ -50,6 +50,7 @@ function deliverMail(){
 }
 
 function showTanakaButton(){
+  $('coverListBtn').hidden=!found();
   const b=$('tanakaBtn');b.hidden=delivered()<MAILS.length;
   b.querySelector('small').textContent=readable()?'':`あと${total()-found()}エンディングで読めます`;
 }
@@ -59,6 +60,7 @@ function setupTanaka(){
     $('tanakaState').textContent=readable()?'近日公開':`全エンディングを見ると読めます\n（${found()}／${total()}）`;
     $('tanaka').hidden=false;$('tanakaBack').focus({preventScroll:true});
   };
+  $('coverListBtn').onclick=()=>showZukan(true);
   $('tanakaBack').onclick=()=>{$('tanaka').hidden=true;};
   showTanakaButton();
 }
