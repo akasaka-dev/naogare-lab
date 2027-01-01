@@ -61,6 +61,24 @@
     #gate .need b{font-size:40px}
     #gate button{margin-top:6px;padding:7px 28px;font-size:16px}
   }
+  /* 表紙の button 指定より強くするため #cover を付ける */
+  #cover #tanakaBtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;aspect-ratio:auto;z-index:2;font:bold 20px/1.6 serif;color:#f8e7a8;background:#14203ef0;border:3px double #e3bd5a;border-radius:10px;padding:14px 22px;box-shadow:0 8px 30px #000c;filter:none;cursor:pointer}
+  #cover #tanakaBtn small{display:block;font:bold 12px system-ui,sans-serif;color:#fff;margin-top:4px}
+  #cover #tanakaBtn small:empty{display:none}
+  #cover #tanakaBtn[hidden],#cover.open #tanakaBtn{display:none}
+  #tanaka,#mail{position:fixed;inset:0;z-index:22;display:flex;overflow-y:auto;padding:12px;background:#0b0805d9}
+  #tanaka[hidden],#mail[hidden]{display:none}
+  #mail .card{margin:auto;width:min(420px,100%);background:#f4ecd8;color:#2a2018;border-radius:10px;padding:18px 20px;box-shadow:0 12px 40px #000a;text-align:center}
+  #mail .from{margin:0;font-size:14px;color:#8a2c1c;line-height:2}
+  #mail h3{margin:8px 0;font-size:19px;border-bottom:2px solid #8a2c1c;padding-bottom:8px}
+  #mail .body{margin:10px 0;text-align:left;font-size:16px;line-height:2.2}
+  #mail .unlock{text-align:center;font-weight:bold}
+  #mail button,#tanakaBack{margin-top:8px;font:14px serif;color:#2a2018;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
+  #tanaka .cover2{margin:auto;width:min(94vw,420px);min-height:min(80vh,560px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#f8e7a8;background:radial-gradient(#2c3f73,#0f1730);border:6px double #e3bd5a;border-radius:8px;padding:20px;animation:turnin .7s ease-out}
+  #tanaka h2{margin:0;font-size:32px;line-height:1.6}
+  #tanaka p{margin:0;white-space:pre-line;line-height:1.9}
+  #tanaka .badge{font-size:14px;border:1px solid #e3bd5a;border-radius:20px;padding:2px 16px}
+  @keyframes turnin{from{transform:perspective(1200px) rotateY(-90deg);opacity:0}to{transform:none;opacity:1}}
   #zukanList{margin:0;padding:0;overflow-y:auto;list-style:none;counter-reset:z;line-height:1.8}
   #zukanList li{counter-increment:z;display:flex;align-items:baseline;gap:10px;padding:5px 4px;border-bottom:1px solid #8a2c1c33}
   #zukanList li::before{content:counter(z);width:1.6em;text-align:right;font:13px system-ui,sans-serif;color:#8a2c1c;flex:none}
@@ -166,6 +184,7 @@
 <div id="cover">
   <button id="coverBtn" aria-label="本を開く"><img src="assets/cover.webp" alt="新年会の迷宮 ――唐揚げにレモンをかけたなら――"></button>
   <p>表紙を押して、本を開く</p>
+  <button id="tanakaBtn" type="button" hidden>幹事・田中の<br>異世界宴会録<small></small></button>
 </div>
 <div id="cast" hidden>
   <div class="card" role="dialog" aria-label="登場人物">
@@ -175,16 +194,26 @@
   </div>
 </div>
 <div id="zukan" hidden>
-  <div class="card" role="dialog" aria-label="結末図鑑">
-    <h3>結末図鑑　<span id="zukanCount"></span></h3>
+  <div class="card" role="dialog" aria-label="エンディングリスト">
+    <h3>エンディングリスト　<span id="zukanCount"></span></h3>
     <ol id="zukanList"></ol>
     <div class="share"><a id="shareX" target="_blank" rel="noopener">Xに投稿</a><a id="shareThreads" target="_blank" rel="noopener">Threadsに投稿</a><button id="shotBtn" type="button">画像を保存</button></div>
     <button id="zukanClose">閉じる</button>
   </div>
 </div>
+<div id="tanaka" hidden>
+  <div class="cover2">
+    <p class="badge">隠しストーリー</p>
+    <h2>幹事・田中の<br>異世界宴会録</h2>
+    <p id="tanakaState"></p>
+    <button id="tanakaBack" type="button">新年会の迷宮に戻る</button>
+  </div>
+</div>
+<div id="mail" hidden></div>
 <script src="ruby.js"></script>
 <script src="book.js"></script>
 <script src="dice.js"></script>
+<script src="tanaka.js"></script>
 <script>
 'use strict';
 const KEY='nomikai.endings';
@@ -517,6 +546,7 @@ function back(){
 function restart(){S=fresh();history=[];marks=3;msg='';tale='';render();}
 
 setupBook();
+setupTanaka();
 restart();
 </script>
 </body>

@@ -27,9 +27,9 @@ function buildHTML(){
   if(tale){p(tale);h+='<p class="sep">＊</p>';}
   if(S.scene==='end'){
     const [name,text]=ENDINGS[S.ending];
-    h2(`結末「${name}」`);p(text);
-    /* 図鑑は本の中身ではないので、本文に混ぜず別の画面で開く */
-    choice(`結末図鑑を見る（${seen().length}／${Object.keys(ENDINGS).length}）`,'data-act="zukan"');
+    h2(`エンディング「${name}」`);p(text);
+    /* リストは本の中身ではないので、本文に混ぜず別の画面で開く */
+    choice(`エンディングリストを見る（${seen().length}／${Object.keys(ENDINGS).length}）`,'data-act="zukan"');
   }else{
     const s=SCENES[S.scene]();
     h2(s.h,S.scene==='title'?'title':'');if(s.sub)h2(s.sub,'sub');p(s.t);
@@ -194,7 +194,7 @@ function showCast(open){
     `<dt>${R(c.name)}</dt><dd>${R(c.desc)}${c.notes.filter((n,i)=>S.met[c.key+i]).map(n=>`<span>${R(n[0])}</span>`).join('')}</dd>`).join('');
 }
 
-/* 共有用の画像。画面の撮影はできないので、今回の結末と図鑑を1枚に描き直す */
+/* 共有用の画像。画面の撮影はできないので、今回のエンディングとリストを1枚に描き直す */
 let shotBlob=null;
 function makeShot(){
   shotBlob=null;
@@ -204,12 +204,12 @@ function makeShot(){
   g.fillStyle='#f4ecd8';g.fillRect(0,0,1080,1200);
   g.fillStyle='#8a2c1c';g.fillRect(0,0,1080,18);g.fillRect(0,1182,1080,18);
   text('新年会の迷宮',540,100,68,'#8a2c1c');
-  text('今回の結末',540,165,30,'#2a2119');
+  text('今回のエンディング',540,165,30,'#2a2119');
   text(`「${ENDINGS[S.ending][0]}」`,540,250,68,'#c0210f','center',1000);
   const img=document.querySelector('#coverBtn img');
   if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
   const a=seen(),keys=Object.keys(ENDINGS);
-  text(`結末図鑑　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
+  text(`エンディングリスト　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
   keys.forEach((k,i)=>{
     const y=408+i*55,now=k===S.ending,got=a.includes(k);
     if(now){g.fillStyle='#c0210f1f';g.fillRect(560,y-39,480,52);}
@@ -240,9 +240,9 @@ function showZukan(open){
   $('zukanList').scrollTop=0;
   $('shotBtn').textContent=canShareShot()?'画像を保存・共有':'画像を保存';
   makeShot();
-  /* 投稿文には今回の結末と図鑑の進みを入れる。手元の確認用アドレスは載せない */
+  /* 投稿文には今回のエンディングとリストの進みを入れる。手元の確認用アドレスは載せない */
   const where=/^(localhost|127\.)/.test(location.hostname)?'':'\n'+location.origin+location.pathname;
-  const text=encodeURIComponent(`『新年会の迷宮』で結末「${ENDINGS[S.ending][0]}」にたどり着きました（結末図鑑 ${$('zukanCount').textContent}） #新年会の迷宮${where}`);
+  const text=encodeURIComponent(`『新年会の迷宮』でエンディング「${ENDINGS[S.ending][0]}」にたどり着きました（エンディングリスト ${$('zukanCount').textContent}） #新年会の迷宮${where}`);
   $('shareX').href='https://x.com/intent/post?text='+text;
   $('shareThreads').href='https://www.threads.com/intent/post?text='+text;
 }
@@ -281,7 +281,7 @@ function setupBook(){
     if(c){
       if(c.dataset.act==='zukan')showZukan(true);
       else if(c.dataset.act==='back'){view.backward=true;back();}
-      else if(c.dataset.act==='restart'){view.backward=true;restart();showCover();}
+      else if(c.dataset.act==='restart'){view.backward=true;restart();showCover();showTanakaButton();deliverMail();}
       else choose(view.choices[+c.dataset.i]);
       return;
     }
@@ -305,6 +305,6 @@ function setupBook(){
     $('rubyBtn').textContent='ふりがな：'+(off?'なし':'あり');
     view.page=0;layout();draw(0);
   };
-  addEventListener('keydown',e=>{if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
+  addEventListener('keydown',e=>{if(!$('mail').hidden||!$('tanaka').hidden)return;if(!$('cover').hidden){if(e.key==='ArrowLeft'){e.preventDefault();openCover();}return;}if(!$('zukan').hidden){if(e.key==='Escape')showZukan(false);return;}if(!$('cast').hidden){if(e.key==='Escape')showCast(false);return;}if(e.key==='ArrowLeft')turnPage(1);else if(e.key==='ArrowRight')turnPage(-1);});
   addEventListener('resize',()=>{view.page=0;layout();draw(0);});
 }
