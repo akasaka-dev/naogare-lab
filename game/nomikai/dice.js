@@ -35,6 +35,9 @@ function throwOne(roll){
       const path=[[0,sx,sy,1.35],[.34,x+(sx-x)*.45,y+size*.4,1],[.52,x+(sx-x)*.27,y-size*1.1,1.18],[.7,x+(sx-x)*.12,y+size*.15,1],[.83,x+(sx-x)*.05,y-size*.35,1.06],[1,x,y,1]];
       die.animate(path.map(([o,px,py,s])=>({offset:o,transform:at(px,py,s),easing:'ease-in-out'})),{duration:dur,fill:'forwards'});
       shadow.animate(path.map(([o,px])=>({offset:o,transform:at(px,y+size*.7),opacity:.15+o*.25})),{duration:dur,fill:'forwards'});
+      /* 転がる間は斜めから見て立体に、止まる時は真上から見て出目を読みやすくする */
+      const slant='rotateX(-20deg) rotateY(14deg)';
+      tilt.animate([{offset:0,transform:slant},{offset:.7,transform:slant},{offset:1,transform:'rotateX(0deg) rotateY(0deg)'}],{duration:dur,fill:'forwards'});
       const [rx,ry]=SHOW[v],spin=()=>(2+Math.floor(Math.random()*2))*360;
       const z=(Math.random()-.5)*30;
       return cube.animate([
