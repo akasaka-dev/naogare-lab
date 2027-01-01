@@ -30,7 +30,7 @@ function buildHTML(){
     view.choices=s.c.filter(c=>!c.off);
     view.choices.forEach((c,i)=>choice(c.label,`data-i="${i}"`));
   }
-  if(history.length&&S.scene!=='dice'&&marks)choice(`指はさみで一つ戻る（あと${marks}回）`,'data-act="back"');
+  if(history.length&&S.scene!=='dice'&&marks)choice(`こっそり一つ戻る（あと${marks}回）`,'data-act="back"');
   if(S.scene==='end')choice('最初から読み直す','data-act="restart"');
   return h;
 }
