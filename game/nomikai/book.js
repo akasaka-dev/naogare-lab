@@ -33,6 +33,7 @@ function buildHTML(){
   }else{
     const s=SCENES[S.scene]();
     h2(s.h,S.scene==='title'?'title':'');if(s.sub)h2(s.sub,'sub');p(s.t);
+    if(s.note)h+=`<div class="keep note">${s.note.split('\n').map(R).join('<br>')}</div>`; /* 枠ごと同じページに置く */
     view.choices=s.c.filter(c=>!c.off);
     view.choices.forEach((c,i)=>choice(c.label,`data-i="${i}"`));
   }

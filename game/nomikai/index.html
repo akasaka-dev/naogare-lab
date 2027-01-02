@@ -139,6 +139,7 @@
   .flow p.talk,.flow p.list{text-indent:0}
   .flow p.list{padding-top:2em}
   .flow p.msg{text-indent:0;font-size:.9em;font-weight:bold;color:#c0210f;margin-left:var(--L)}
+  .flow .note{margin-right:calc(var(--L)*.4);margin-top:1em;height:max-content;padding:.7em .3em;border:1px solid #8a2c1c;border-radius:6px;font-size:.85em;line-height:calc(var(--L)*.82);color:#5a4632;text-align:start}
   .flow p.sep{text-indent:0;text-align:center}
   .flow h2{font-size:1.25em;line-height:calc(var(--L)*2);margin-left:0}
   .flow h2.title{font-size:1.6em;line-height:calc(var(--L)*3)}
@@ -359,8 +360,11 @@ const SCENES={
       const q=DICE_Q[n];
       return {h:q.h,t:q.t,c:[C(q.label,()=>{const v=d6();S.rolls=[...S.rolls,v];if(S.rolls.length===3){S.hp=8+S.rolls[0]+S.rolls[1];S.luck=6+S.rolls[2];}rolled.push({title:q.title,values:[v]});say(q.say[v<3?0:v<5?1:2]);return 'dice';})]};
     }
-    return {h:'今夜の調子',t:`体力は、酒を飲むと減る。0で寝落ち。
-運は、使うたびに少し減る。`,c:[C('準備にとりかかる',()=>'prep')]};
+    return {h:'今夜の調子',t:'',note:`※体力・運は、
+あなたの選択により増減します。
+全てのエンディングを見るには、
+体力や運が低いことが
+条件になる場合があります。`,c:[C('準備にとりかかる',()=>'prep')]};
   },
   prep:()=>({h:'開始まで、あと一時間',t:S.prep?`腕時計を見る。まだ少し時間がある。
 準備できるのは、あと一つだけだ。`:`定時のチャイムが鳴った。開始は七時。店までは歩いて十分。
