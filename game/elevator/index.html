@@ -42,7 +42,8 @@ canvas{display:block}
 #strip{position:fixed;left:0;right:0;bottom:8px;display:none;justify-content:center;gap:4px;padding:0 4px;z-index:2}
 #strip button{flex:1;max-width:88px;font-family:inherit;font-size:14px;line-height:1.35;color:#111;background:#fff;border:2px solid #111;padding:5px 0;cursor:pointer;touch-action:manipulation}
 #strip button:disabled{color:#999;border-color:#aaa;cursor:default}#strip button.gone{background:#111;color:#777;border-color:#111}
-#help{position:fixed;left:0;right:0;bottom:66px;text-align:center;font-size:13px;pointer-events:none;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+@media(pointer:fine){#msg{bottom:112px}} /* PCは説明が2行なので吹き出しを上げる */
+#help{white-space:pre-line;position:fixed;left:0;right:0;bottom:66px;text-align:center;font-size:13px;pointer-events:none;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 #bar{position:fixed;left:50%;top:50px;width:140px;height:8px;margin-left:-70px;border:1.5px solid #111;background:#fff;display:none}
 #bar i{display:block;height:100%;background:#111}
 #card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);text-align:center;line-height:1.8;outline:1px solid #111;outline-offset:-7px;padding:22px}
@@ -576,7 +577,7 @@ function update(dt){
   $('dayTag').style.display=['title','load'].includes(st)?'none':'block';
   $('buzz').style.display=(st==='buzz'&&t<1.5)||(st==='full'&&t<1.2)?'block':'none';
   $('bar').style.display=st==='choice'?'block':'none';$('bar').firstChild.style.width=Math.max(0,1-t/choiceTime())*100+'%';
-  $('help').textContent=K(['wait','open','board','choice'].includes(st)?(matchMedia('(pointer:coarse)').matches?'指をすべらせた方向に歩く ／ 下のボタンで脱ぐ':'W/S・長押しで前後 ／ A/Dで左右 ／ 1〜5で脱ぐ'):'');
+  $('help').textContent=K(['wait','open','board','choice'].includes(st)?(matchMedia('(pointer:coarse)').matches?'指をすべらせた方向に歩く ／ 下のボタンで脱ぐ':'W/S・↑↓で前後 ／ A/D・←→で左右 ／ 1〜5で脱ぐ\nドラッグで見回す'):'');
 }
 
 /* ---------- 入力 ---------- */
@@ -596,7 +597,7 @@ $('card').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!==null||tap())return;pid=e.pointerId;px=e.clientX;py=e.clientY;dragged=0;back=e.clientY>innerHeight*.7;
   touch=e.pointerType!=='mouse';ox=px;oy=py;
-  holdTimer=setTimeout(()=>{if(!stick&&(touch||dragged<12))press=true;},180);});
+  if(touch)holdTimer=setTimeout(()=>{if(!stick)press=true;},180);}); // 長押しの前進はスマホだけ。マウスはドラッグで見回すのみ
 addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;dragged+=Math.abs(dx)+Math.abs(dy);
   if(touch){steer(e.clientX-ox,e.clientY-oy);return;} // スマホは向きではなく、歩く方向を指で決める
   yaw=THREE.MathUtils.clamp(yaw+dx*.004,-.7,.7);pitch=THREE.MathUtils.clamp(pitch+dy*.003,-.55,.15);});
