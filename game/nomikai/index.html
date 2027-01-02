@@ -75,15 +75,18 @@
   #mail .unlock{text-align:center;font-weight:bold}
   #tanakaRead[hidden]{display:none}
   #mail button,#tanakaBack,#tanakaRead{margin-top:8px;font:14px serif;color:#2a2018;background:#fffaf0;border:1px solid #8a2c1c;border-radius:18px;padding:6px 28px;cursor:pointer}
-  #tanaka .cover2{margin:auto;width:min(94vw,420px);min-height:min(80vh,560px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#f8e7a8;background:radial-gradient(#2c3f73,#0f1730);border:6px double #e3bd5a;border-radius:8px;padding:20px;animation:turnin .7s ease-out}
-  #tanaka h2{margin:0;font-size:32px;line-height:1.6}
-  #tanaka p{margin:0;white-space:pre-line;line-height:1.9}
-  #tanaka .badge{font-size:14px;border:1px solid #e3bd5a;border-radius:20px;padding:2px 16px}
+  /* 田中編の表紙。線画（金の枠つき、2:3）の上の夜空に題字を置く */
+  #tanaka .cover2{margin:auto;flex:none;width:min(94vw,420px,calc((100vh - 24px) * .6667));width:min(94vw,420px,calc((100dvh - 24px) * .6667));aspect-ratio:2/3;box-sizing:border-box;container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:2.4cqw;padding:7cqw 5cqw 6cqw;text-align:center;color:#f8e7a8;background:#0f1730 url(assets/tanaka-cover.webp) center/100% 100% no-repeat;border-radius:10px;text-shadow:0 1px 3px #000c,0 0 12px #0f1730}
+  #tanakaState{margin-bottom:auto!important}
+  #tanaka h2{margin:0;font-size:8cqw;line-height:1.45}
+  #tanaka p{margin:0;white-space:pre-line;line-height:1.7;font-size:4cqw}
+  #tanaka .badge{font-size:3.4cqw;border:1px solid #e3bd5a;border-radius:20px;padding:0 4cqw;background:#14203ecc}
   @keyframes turnin{from{transform:perspective(1200px) rotateY(-90deg);opacity:0}to{transform:none;opacity:1}}
   #cover #coverListBtn{width:auto;aspect-ratio:auto;flex:none;font:14px serif;color:#f4ecd8;background:#0008;border:1px solid #e3bd5a;border-radius:20px;padding:7px 22px;margin-top:4px;filter:none;transform:none;cursor:pointer}
   #cover #coverListBtn[hidden],#cover.open #coverListBtn{display:none}
-  .cover-t{display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f8e7a8;background:radial-gradient(#2c3f73,#0f1730);border:6px double #e3bd5a;border-radius:8px;font:bold 30px/1.6 serif}
-  .cover-t small{font-size:14px;border:1px solid #e3bd5a;border-radius:20px;padding:2px 14px}
+  .cover-t{display:flex;width:100%;height:100%;box-sizing:border-box;container-type:inline-size;flex-direction:column;align-items:center;justify-content:flex-start;color:#f8e7a8;background:#0f1730 url(assets/tanaka-cover.webp) center/100% 100% no-repeat;border-radius:10px;font:bold 16px/1.5 serif;text-shadow:0 1px 3px #000c,0 0 12px #0f1730}
+  .cover-t b{margin-top:9cqw;font-size:9cqw;line-height:1.5}
+  .cover-t small{margin-top:2cqw;font-size:4.2cqw;border:1px solid #e3bd5a;border-radius:20px;padding:0 4cqw;background:#14203ecc}
   #cover #backBtn{position:static;font:13px serif;color:#f4ecd8;margin-top:4px}
   #cover.open #backBtn{display:none}
   #zukanList{margin:0;padding:0;overflow-y:auto;list-style:none;counter-reset:z;line-height:1.8}

@@ -254,7 +254,7 @@ ${S.done.mailed?`ただし、開けるのは今も、ひとつ前の送信履歴
 
   /* 表紙は文字だけ。本編へ戻るリンクと、一度でもエンディングを見たらリストのボタン */
   document.title=BOOK.title;
-  $('coverBtn').innerHTML='<span class="cover-t">幹事・田中の<br>異世界宴会録<small>二つの月の打ち上げ</small></span>';
+  $('coverBtn').innerHTML='<span class="cover-t"><b>幹事・田中の<br>異世界宴会録</b><small>二つの月の打ち上げ</small></span>';
   $('coverBtn').setAttribute('aria-label','本を開く');
   document.body.classList.add('tanaka-book');
   const back=document.createElement('a');back.id='backBtn';back.href='./';back.textContent='新年会の迷宮に戻る';

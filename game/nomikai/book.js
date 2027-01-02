@@ -209,7 +209,10 @@ function makeShot(){
   text(cur?'今回のエンディング':'集めたエンディング',540,165,30,'#2a2119');
   text(cur?`「${ENDINGS[cur][0]}」`:`${Object.keys(ENDINGS).filter(k=>seen().includes(k)).length}／${Object.keys(ENDINGS).length}`,540,250,68,'#c0210f','center',1000);
   const img=document.querySelector('#coverBtn img');
-  if(!img){g.fillStyle='#1b2850';g.fillRect(50,310,480,715);text('幹事・田中の',290,640,48,'#f8e7a8');text('異世界宴会録',290,715,48,'#f8e7a8');}
+  if(!img){ /* 田中編は線画の表紙に題字を重ねる */
+    g.fillStyle='#1b2850';g.fillRect(50,310,480,720);
+    if(tanakaArt.complete&&tanakaArt.naturalWidth)g.drawImage(tanakaArt,50,310,480,720);
+    text('幹事・田中の',290,390,44,'#f8e7a8');text('異世界宴会録',290,450,44,'#f8e7a8');}
   else if(img.complete&&img.naturalWidth)g.drawImage(img,50,310,480,480*img.naturalHeight/img.naturalWidth);
   const a=seen(),keys=Object.keys(ENDINGS);
   text(`エンディングリスト　${$('zukanCount').textContent}`,800,345,34,'#8a2c1c');
@@ -240,6 +243,8 @@ function saveShot(){
   else download();
 }
 
+const tanakaArt=new Image();
+if(new URLSearchParams(location.search).has('tanaka'))tanakaArt.src='assets/tanaka-cover.webp';
 function showZukan(open){
   const box=$('zukan');box.hidden=!open;
   if(!open)return;
