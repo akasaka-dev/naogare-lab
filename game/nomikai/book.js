@@ -92,9 +92,9 @@ function draw(dir){
     for(const [on,cls,ch] of [[view.page+(m.spread?2:1)<view.count,'next','◀'],[view.page>0,'prev','▶']])
       if(on){const a=document.createElement('div');a.className='arrow '+cls;a.textContent=ch;book.appendChild(a);}
     /* 指で読む端末には、最初の場面の1・2ページ目だけ、めくり方を添える */
-    if(S.scene==='title'&&view.page<2&&view.page+(m.spread?2:1)<view.count&&matchMedia('(pointer:coarse)').matches){
-      const t=document.createElement('div');t.className='flick';t.textContent='右へフリックで次の頁 →';book.appendChild(t);
-    }
+    if(S.scene==='title'&&view.page<(m.spread?3:2)&&matchMedia('(pointer:coarse)').matches)
+      for(const [on,cls,label] of [[view.page+(m.spread?2:1)<view.count,'flick','右へフリックで次の頁 →'],[view.page>0,'flick back','← 左フリックで前の頁']])
+        if(on){const t=document.createElement('div');t.className=cls;t.textContent=label;book.appendChild(t);}
     /* 選択肢が途中で切れて、続きに気づけないときだけ知らせる */
     const next=view.page+(m.spread?2:1),at=view.choicePages;
     if(at.some(p=>p>=view.page&&p<next)&&at.some(p=>p>=next)){

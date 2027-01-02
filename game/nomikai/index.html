@@ -41,7 +41,9 @@
   #hud b.changed{animation:changed 1.8s}
   @keyframes changed{0%,60%{color:#ff4d3a;text-shadow:0 0 8px #ff4d3a99}100%{color:#fff}}
   .flick{position:absolute;left:10px;bottom:8px;z-index:1;pointer-events:none;white-space:nowrap;font:bold 12px system-ui,sans-serif;color:#fff8e8;background:#8a2c1ce6;border-radius:14px;padding:4px 10px;animation:flick 1.6s ease-in-out infinite}
+  .flick.back{left:auto;right:10px;animation-name:flickback}
   @keyframes flick{0%,100%{transform:translateX(0)}50%{transform:translateX(12px)}}
+  @keyframes flickback{0%,100%{transform:translateX(0)}50%{transform:translateX(-12px)}}
   .more{position:absolute;left:14px;bottom:24px;z-index:1;pointer-events:none;font:bold 13px system-ui,sans-serif;color:#c0210f;animation:blink 1.2s ease-in-out infinite}
   @keyframes blink{50%{opacity:.15}}
   #cast,#zukan{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0b0805a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
