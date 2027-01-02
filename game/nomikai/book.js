@@ -288,9 +288,15 @@ function openCover(){
   c.classList.add('open');setTimeout(()=>{if(c.classList.contains('open'))c.hidden=true;},950);
 }
 
+function toTitle(ended){
+  view.backward=true;restart();showCover();showTanakaButton();
+  if(TANAKA)$('coverListBtn').hidden=!seen().length;
+  if(ended)deliverMail();
+}
+
 function setupBook(){
   $('coverBtn').onclick=openCover;
-  let x0=null,swiped=false;
+  let x0=null,swiped=false,finger=false; /* 指やペンは、タップではめくらずフリックだけ */
   const book=$('book');
   book.addEventListener('click',e=>{
     if(swiped){swiped=false;return;}
@@ -299,14 +305,15 @@ function setupBook(){
     if(c){
       if(c.dataset.act==='zukan')showZukan(true);
       else if(c.dataset.act==='back'){view.backward=true;back();}
-      else if(c.dataset.act==='restart'){view.backward=true;restart();showCover();showTanakaButton();deliverMail();}
+      else if(c.dataset.act==='restart')toTitle(true);
       else choose(view.choices[+c.dataset.i]);
       return;
     }
+    if(finger)return;
     const r=book.getBoundingClientRect();
     turnPage(e.clientX<r.left+r.width/2?1:-1);
   });
-  book.addEventListener('pointerdown',e=>{x0=e.clientX;swiped=false;});
+  book.addEventListener('pointerdown',e=>{x0=e.clientX;swiped=false;finger=e.pointerType!=='mouse';});
   book.addEventListener('pointerup',e=>{
     if(x0!==null&&Math.abs(e.clientX-x0)>50){swiped=true;turnPage(e.clientX>x0?1:-1);}
     x0=null;
@@ -314,6 +321,13 @@ function setupBook(){
   $('next').onclick=()=>turnPage(1);
   $('prev').onclick=()=>turnPage(-1);
   $('castBtn').onclick=()=>showCast(true);
+  /* 表紙に戻ると最初から。読んでいる途中は、押し間違いに備えて確かめる */
+  $('titleBtn').onclick=()=>{
+    if(view.busy||!$('cover').hidden)return;
+    const ended=S.scene==='end';
+    if(!ended&&S.scene!=='title'&&!confirm('表紙に戻りますか？\n読んでいる途中の内容は消え、最初からになります。'))return;
+    toTitle(ended);
+  };
   $('shotBtn').onclick=saveShot;
   $('zukan').addEventListener('click',e=>{if(e.target.id==='zukan'||e.target.id==='zukanClose')showZukan(false);});
   $('cast').addEventListener('click',e=>{if(e.target.id==='cast'||e.target.id==='castClose')showCast(false);});
