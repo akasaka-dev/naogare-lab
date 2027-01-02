@@ -217,9 +217,17 @@ function makeShot(){
     const y=408+i*55,now=k===cur,got=a.includes(k);
     if(now){g.fillStyle='#c0210f1f';g.fillRect(560,y-39,480,52);}
     text(String(i+1),610,y,24,'#8a2c1c','right');
-    text(ENDINGS[k][0],635,y,32,got?'#2a2119':'#8c8578','left',390);
+    text(ENDINGS[k][0],635,y,32,got?'#2a2119':'#8c8578','left',355);
+    if(got)text('🏅',1035,y,30,'#2a2119','right');
   });
   text(BOOK.sub||'唐揚げにレモンをかけたなら',540,1140,32,'#2a2119');
+  if(keys.every(k=>a.includes(k))){ /* 全制覇のハンコ。表紙の右下に斜めに押す */
+    g.save();g.translate(450,960);g.rotate(-0.24);g.globalAlpha=.94;
+    g.beginPath();g.arc(0,0,128,0,Math.PI*2);g.fillStyle='#f4ecd8';g.fill();
+    g.strokeStyle='#c0210f';g.lineWidth=8;g.stroke();g.beginPath();g.arc(0,0,112,0,Math.PI*2);g.lineWidth=3;g.stroke();
+    text('全制覇',0,-8,62,'#c0210f');text('PERFECT',0,40,28,'#c0210f');text('CLEAR',0,72,28,'#c0210f');
+    g.restore();
+  }
   cv.toBlob(b=>{shotBlob=b;},'image/png');
 }
 /* 指の端末は共有シート（写真への保存や X への画像付き投稿が選べる）、PC はそのまま保存 */
@@ -241,6 +249,7 @@ function showZukan(open){
     ?`<li${k===cur?' class="now"':''}><span>${R(ENDINGS[k][0])}</span>${k===cur?'<small>今回</small>':''}</li>`
     :`<li class="unknown"><span>${R(ENDINGS[k][0])}</span></li>`).join('');
   $('zukanList').scrollTop=0;
+  $('zukanStamp').hidden=!keys.every(k=>a.includes(k));
   $('shotBtn').textContent=canShareShot()?'画像を保存・共有':'画像を保存';
   makeShot();
   /* 投稿文には今回のエンディングとリストの進みを入れる。手元の確認用アドレスは載せない */
